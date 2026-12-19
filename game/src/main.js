@@ -1,14 +1,14 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=10";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=10";
-import { drawBiplane } from "./plane.js?v=10";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=11";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=11";
+import { drawBiplane } from "./plane.js?v=11";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
   drawBanner, drawDashboard, drawControlGuide, rr, txt,
-} from "./hud.js?v=10";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=10";
+} from "./hud.js?v=11";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=11";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
@@ -427,7 +427,10 @@ function drawFly() {
     drawRadio(x, st);
   }
   drawBanner(x, st);
-  if (st.stalled) txt(x, "⚠ STALL", 640, 196, 44, "#c0392b", "center");
+  if (st.stalled) {
+    rr(x, 520, 158, 240, 58, 16, "rgba(92,24,14,.94)", "#ff9a6e");
+    txt(x, "⚠ STALL", 640, 198, 40, "#ffffff", "center");
+  }
   drawDashboard(x, st);
   if (st.paused) {
     rr(x, 440, 300, 400, 130, 20, "rgba(10,32,44,.96)", "#d8b25e");

@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW, VALLEY } from "./world.js?v=10";
+import { VIEW, VALLEY } from "./world.js?v=11";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -84,38 +84,75 @@ export function drawTopHud(x, st) {
   x.fillStyle = "#ff8a5a"; x.beginPath(); x.arc(60, 56, 7, 0, 7); x.fill();
   txt(x, "PROPWASH", 100, 54, 34, "#fff3d6");
   txt(x, "LAST SEASON · VALLEY 7", 102, 80, 15, "#ffcd6e");
-  // compass + wind + drift
-  const cx = 640, cy = 66;
-  const cg = x.createLinearGradient(cx, cy - 56, cx, cy + 56);
-  cg.addColorStop(0, "#1d4258"); cg.addColorStop(1, "#081826");
-  x.fillStyle = cg; x.beginPath(); x.arc(cx, cy, 56, 0, 7); x.fill();
-  x.strokeStyle = "#d8b25e"; x.lineWidth = 7; x.stroke();
+  // wind instrument card: one wood/brass panel, drift is the hero number
+  woodPanel(x, 424, 12, 432, 124);
+  const cx = 492, cy = 74;
+  const cg = x.createRadialGradient(cx - 14, cy - 16, 8, cx, cy, 50);
+  cg.addColorStop(0, "#27536e"); cg.addColorStop(1, "#081826");
+  x.fillStyle = cg; x.beginPath(); x.arc(cx, cy, 48, 0, 7); x.fill();
+  x.strokeStyle = "#d8b25e"; x.lineWidth = 6; x.stroke();
   for (let a = 0; a < 360; a += 30) {
-    const r = a * Math.PI / 180;
-    x.strokeStyle = "#fff3d6"; x.lineWidth = 3;
+    const r = a * Math.PI / 180, major = a % 90 === 0;
+    x.strokeStyle = major ? "#fff3d6" : "rgba(255,243,214,.45)";
+    x.lineWidth = major ? 3 : 2;
     x.beginPath();
-    x.moveTo(cx + 42 * Math.cos(r), cy + 42 * Math.sin(r));
-    x.lineTo(cx + 50 * Math.cos(r), cy + 50 * Math.sin(r));
+    x.moveTo(cx + (major ? 36 : 40) * Math.cos(r), cy + (major ? 36 : 40) * Math.sin(r));
+    x.lineTo(cx + 44 * Math.cos(r), cy + 44 * Math.sin(r));
     x.stroke();
   }
   for (const [lab, a] of [["N", -90], ["E", 0], ["S", 90], ["W", 180]]) {
     const r = a * Math.PI / 180;
-    txt(x, lab, cx + 31 * Math.cos(r), cy + 31 * Math.sin(r) + 6, 16, "#ffcd6e", "center");
+    txt(x, lab, cx + 27 * Math.cos(r), cy + 27 * Math.sin(r) + 5, 14, "#ffcd6e", "center");
   }
+  // wind arrow (cyan): blows FROM 250 deg, arrow points where it pushes spray
+  const wr = (250 + 180 - 90) * Math.PI / 180;
+  x.strokeStyle = "#5ad2f0"; x.fillStyle = "#5ad2f0"; x.lineWidth = 4; x.lineCap = "round";
+  x.beginPath();
+  x.moveTo(cx - 30 * Math.cos(wr), cy - 30 * Math.sin(wr));
+  x.lineTo(cx + 22 * Math.cos(wr), cy + 22 * Math.sin(wr));
+  x.stroke();
+  x.beginPath();
+  x.moveTo(cx + 32 * Math.cos(wr), cy + 32 * Math.sin(wr));
+  x.lineTo(cx + 20 * Math.cos(wr - 0.42), cy + 20 * Math.sin(wr - 0.42));
+  x.lineTo(cx + 20 * Math.cos(wr + 0.42), cy + 20 * Math.sin(wr + 0.42));
+  x.closePath(); x.fill();
+  // heading needle (slim, red tip + cream tail), labelled HDG in the card
   const nr = (st.heading - 90) * Math.PI / 180;
   x.fillStyle = "#ff5a3c";
   x.beginPath();
-  x.moveTo(cx, cy);
-  x.lineTo(cx + 38 * Math.cos(nr - 0.16), cy + 38 * Math.sin(nr - 0.16));
-  x.lineTo(cx + 48 * Math.cos(nr), cy + 48 * Math.sin(nr));
-  x.lineTo(cx + 38 * Math.cos(nr + 0.16), cy + 38 * Math.sin(nr + 0.16));
-  x.fill();
-  rr(x, cx - 44, cy + 44, 88, 38, 10, "#c0392b", "#ffffff");
-  txt(x, Math.round(st.heading) + "°", cx, cy + 72, 26, "#ffffff", "center");
-  txt(x, `WIND 250°  ${st.windKt} KT →→`, cx + 76, cy - 14, 20, "#0a3c46");
-  txt(x, `DRIFT +${st.driftM} M → AIM UPWIND`, cx + 76, cy + 16, 19, "#0a6b3a");
-  txt(x, st.flaps ? "FLAPS DOWN" : "FLAPS UP", cx + 76, cy + 44, 17,
-    st.flaps ? "#c0392b" : "#5a6a72");
+  x.moveTo(cx + 40 * Math.cos(nr), cy + 40 * Math.sin(nr));
+  x.lineTo(cx + 7 * Math.cos(nr - 0.30), cy + 7 * Math.sin(nr - 0.30));
+  x.lineTo(cx + 7 * Math.cos(nr + 0.30), cy + 7 * Math.sin(nr + 0.30));
+  x.closePath(); x.fill();
+  x.fillStyle = "#fff3d6";
+  x.beginPath();
+  x.moveTo(cx - 24 * Math.cos(nr), cy - 24 * Math.sin(nr));
+  x.lineTo(cx + 7 * Math.cos(nr - 0.30), cy + 7 * Math.sin(nr - 0.30));
+  x.lineTo(cx + 7 * Math.cos(nr + 0.30), cy + 7 * Math.sin(nr + 0.30));
+  x.closePath(); x.fill();
+  x.fillStyle = "#d8b25e"; x.beginPath(); x.arc(cx, cy, 6, 0, 7); x.fill();
+  x.strokeStyle = "#785828"; x.lineWidth = 2; x.stroke();
+  // right side of the card: DRIFT hero, wind, heading + flaps pills
+  const rx = 562;
+  txt(x, "DRIFT", rx, 44, 15, "#ffcd6e");
+  txt(x, `+${st.driftM} M`, rx, 84, 42, "#8dff9a");
+  // bold aim-upwind arrow: spray drifts right, so aim left
+  x.strokeStyle = "#8dff9a"; x.fillStyle = "#8dff9a"; x.lineWidth = 7; x.lineCap = "round";
+  x.beginPath(); x.moveTo(806, 70); x.lineTo(742, 70); x.stroke();
+  x.beginPath();
+  x.moveTo(726, 70); x.lineTo(748, 56); x.lineTo(748, 84);
+  x.closePath(); x.fill();
+  txt(x, "AIM UPWIND", 838, 48, 16, "#8dff9a", "right");
+  txt(x, `WIND 250° ${st.windKt}KT`, rx, 108, 16, "#bfe9f7");
+  // heading pill (brass on dark, same material as the dial)
+  rr(x, 700, 92, 62, 30, 15, "rgba(8,24,38,.92)", "#d8b25e");
+  txt(x, "HDG", 731, 104, 11, "#ffcd6e", "center");
+  txt(x, Math.round(st.heading) + "°", 731, 119, 17, "#ffffff", "center");
+  // flaps pill: lit amber when down, dim when up
+  rr(x, 770, 92, 68, 30, 15, st.flaps ? "#ffb020" : "rgba(8,24,38,.92)",
+    st.flaps ? "#fff3d6" : "#8a97a2");
+  txt(x, "FLAPS", 804, 104, 11, st.flaps ? "#5c3a00" : "#c8b490", "center");
+  txt(x, st.flaps ? "DOWN" : "UP", 804, 119, 16, st.flaps ? "#342412" : "#ffffff", "center");
 }
 
 export function drawMinimap(x, st, world) {
@@ -222,7 +259,8 @@ export function drawMinimap(x, st, world) {
   rr(x, mx - 82, my + 66, 164, 44, 13, "#5c180e", "#ff9a6e");
   txt(x, `LOCUST ${Math.floor(eta / 60)}:${String(Math.floor(eta % 60)).padStart(2, "0")}`,
     mx, my + 95, 21, "#ffc88c", "center");
-  txt(x, "M = MAP", mx, my + 132, 14, "#123028", "center");
+  rr(x, mx - 52, my + 116, 104, 28, 14, "rgba(10,32,44,.9)", "#d8b25e");
+  txt(x, "M = MAP", mx, my + 135, 14, "#ffcd6e", "center");
 }
 
 export function drawQuestPanel(x, st) {
