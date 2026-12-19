@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW, VALLEY } from "./world.js?v=14";
+import { VIEW, VALLEY } from "./world.js?v=15";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -265,7 +265,9 @@ export function drawQuestPanel(x, st) {
   rr(x, 18, 18, 258, 178, 14, g, "#96703c");
   rr(x, 107, 8, 80, 22, 9, "#d8b25e", "#785828");
   txt(x, `SORTIE ${st.sortieIndex + 1}/10`, 36, 48, 13, "#965a1e");
-  txtFit(x, "SCORE " + st.score, 258, 48, 14, "#965a1e", "right", 110, 10);
+  const pulse = st.scorePulse || 0;
+  txtFit(x, "SCORE " + st.score.toLocaleString("en-US"), 258, 48,
+    14 + pulse * 5, pulse > 0.25 ? "#1d8a3a" : "#965a1e", "right", 124, 10);
   txtFit(x, st.sortie.name.toUpperCase(), 36, 76, 24, "#342412", "left", 222, 13);
   x.strokeStyle = "#c9973f"; x.lineWidth = 3;
   x.beginPath(); x.moveTo(36, 86); x.lineTo(258, 86); x.stroke();

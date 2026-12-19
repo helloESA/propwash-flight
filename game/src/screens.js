@@ -1,8 +1,8 @@
 // Season map (scale proof), cockpit view, debrief with 24 feats.
-import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=14";
-import { rr, txt, txtFit, woodPanel, keycap } from "./hud.js?v=14";
-import { drawBiplane } from "./plane.js?v=14";
-import { VALLEY } from "./world.js?v=14";
+import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=15";
+import { rr, txt, txtFit, woodPanel, keycap } from "./hud.js?v=15";
+import { drawBiplane } from "./plane.js?v=15";
+import { VALLEY } from "./world.js?v=15";
 
 export function drawSeasonMap(x, st, t) {
   // valley from above: patchwork, river, locust shadow in the west
@@ -231,6 +231,7 @@ export function drawDebrief(x, st) {
   // results table
   rr(x, 24, 128, 560, 330, 18, "rgba(255,246,220,.96)", "#96703c");
   const rows = [
+    ["Spray on target", "row trickle", "+" + (st.pts.spray || 0)],
     ["Clean swath", st.cleanPct + "%", "+" + st.pts.swath],
     ["Centre gates", st.centreGates + " / " + st.sortie.gates, "+" + st.pts.gates],
     ["Drift bonus (aimed upwind)", st.driftBonus + " rows", "+" + st.pts.drift],
@@ -242,10 +243,10 @@ export function drawDebrief(x, st) {
     ["Sortie score", "", String(st.score)],
   ];
   rows.forEach(([a, b, c], i) => {
-    const y = 166 + i * 34;
-    txtFit(x, a, 52, y, 20, i === rows.length - 1 ? "#342412" : "#4a3a22", "left", 316, 12);
-    txtFit(x, b, 380, y, 21, "#0a4628", "left", 96, 12);
-    txtFit(x, c, 556, y, 21, c.startsWith("-") && c !== "-0" ? "#c0392b" : "#268034", "right", 72, 12);
+    const y = 162 + i * 30;
+    txtFit(x, a, 52, y, 19, i === rows.length - 1 ? "#342412" : "#4a3a22", "left", 316, 12);
+    txtFit(x, b, 380, y, 20, "#0a4628", "left", 96, 12);
+    txtFit(x, c, 556, y, 20, c.startsWith("-") && c !== "-0" ? "#c0392b" : "#268034", "right", 72, 12);
     if (i < rows.length - 1) {
       x.strokeStyle = "rgba(150,112,60,.4)"; x.lineWidth = 2;
       x.beginPath(); x.moveTo(52, y + 10); x.lineTo(556, y + 10); x.stroke();

@@ -21,6 +21,9 @@ the valley.
   cards priced from live state (tank bingo, wind, hives, fuel,
   landing — bonus and costs move with rows, combo and the locust
   clock), stall, flaps, bird strikes,
+- Live score ledger: spray on the target row trickles points,
+  clipped rings pay partial, clean swath combos pay most; the
+  debrief breaks down the same ledger the HUD showed
   hive penalties, landing grades and a graded debrief
 
 ## Controls
