@@ -1,7 +1,7 @@
 // Season map (scale proof), cockpit view, debrief with 24 feats.
-import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=6";
-import { rr, txt, woodPanel, keycap } from "./hud.js?v=6";
-import { drawBiplane } from "./plane.js?v=6";
+import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=8";
+import { rr, txt, woodPanel, keycap } from "./hud.js?v=8";
+import { drawBiplane } from "./plane.js?v=8";
 
 export function drawSeasonMap(x, st, t) {
   // valley from above: patchwork, river, locust shadow in the west
@@ -15,8 +15,27 @@ export function drawSeasonMap(x, st, t) {
     x.strokeStyle = "rgba(50,95,42,.5)"; x.lineWidth = 2;
     x.strokeRect(24 + i * 74, 128 + j * 56, 74, 56);
   }
-  x.strokeStyle = "#4fb6d9"; x.lineWidth = 20; x.lineCap = "round";
-  x.beginPath(); x.moveTo(640, 520); x.quadraticCurveTo(520, 330, 620, 128); x.stroke();
+  x.lineCap = "round";
+  for (const [w2, col] of [[26, "#2f8fc4"], [18, "#4fb6d9"], [8, "#a8e4f7"]]) {
+    x.strokeStyle = col; x.lineWidth = w2;
+    x.beginPath(); x.moveTo(700, 528);
+    x.bezierCurveTo(540, 440, 760, 360, 600, 268);
+    x.bezierCurveTo(500, 210, 640, 170, 612, 124);
+    x.stroke();
+  }
+  x.strokeStyle = "#d8b25e"; x.lineWidth = 5;
+  x.beginPath(); x.roundRect(24, 128, 740, 392, 18); x.stroke();
+  for (const [lx, ly, lab] of [[238, 196, "RED BARN"], [470, 452, "HIVES"],
+                               [150, 470, "RWY 27"], [676, 210, "SILO TOWER"]]) {
+    x.font = "700 13px Fredoka, Arial, sans-serif"; x.textAlign = "center";
+    x.fillStyle = "rgba(10,32,44,.6)";
+    const w3 = x.measureText(lab).width + 16;
+    x.beginPath(); x.roundRect(lx - w3 / 2, ly - 13, w3, 21, 10); x.fill();
+    x.fillStyle = "#fff6dc"; x.fillText(lab, lx, ly + 2);
+    x.fillStyle = "#ffd76e"; x.beginPath(); x.arc(lx, ly + 14, 3, 0, 7); x.fill();
+    x.textAlign = "left";
+  }
+  txt(x, "N ↑", 724, 152, 17, "#123028", "center");
   x.fillStyle = "rgba(58,44,24,.5)";
   x.beginPath(); x.ellipse(60, 310, 130, 230, 0, 0, 7); x.fill();
   x.fillStyle = "#241a08";

@@ -1,14 +1,14 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=6";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=6";
-import { drawBiplane } from "./plane.js?v=6";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=8";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=8";
+import { drawBiplane } from "./plane.js?v=8";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
   drawBanner, drawDashboard, drawControlGuide, rr, txt,
-} from "./hud.js?v=6";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=6";
+} from "./hud.js?v=8";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=8";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
@@ -34,7 +34,7 @@ function resetSortie(shotMode) {
     throttle: 0.62, flaps: false, stalled: false, deadstick: !!sortie.deadstick,
     windKt: sortie.wind, driftM: Math.round(sortie.wind * 1.5),
     fuel: sortie.fuel, tank: sortie.tank * plane.tank, hull: plane.hull,
-    gate: 1, gateZ: 0.86, gateLane: 0.1, centreGates: 0, gatesDone: 0,
+    gate: 1, gateZ: 0.86, gateLane: sortie.route[0][0], gateAlt: sortie.route[0][1], centreGates: 0, gatesDone: 0,
     combo: 0, bestCombo: 0, score: 0, cleanRows: 0, driftBonus: 0,
     hiveHits: 0, spraying: false, sprayTime: 0, parts: [], trail: [],
     worldX: 0, worldY: 0, locustEta: 234, decision: null, decisionAt: 0,
@@ -53,7 +53,7 @@ function resetSortie(shotMode) {
     // mid-sortie moment for the cover: gate ahead, plume drifting,
     // checklist partly ticked, tank bingo decision on screen
     Object.assign(st, {
-      gate: 6, gateZ: 0.42, gateLane: 0.12, combo: 8, bestCombo: 8,
+      gate: 6, gateZ: 0.42, gateLane: sortie.route[5][0], gateAlt: sortie.route[5][1], combo: 8, bestCombo: 8,
       score: 6450, tank: 18, fuel: 62, hull: 84, centreGates: 4,
       cleanRows: 5, driftBonus: 3, spraying: true,
       banner: "CLEAN SWATH ×8  +600", bannerAt: 0,
@@ -224,7 +224,8 @@ function step(dt) {
     st.gateZ -= dt * st.speed / 1500;
     if (st.gateZ <= 0.02) {
       const laneErr = Math.abs(st.lane - st.gateLane);
-      const centre = laneErr < 0.22;
+      const altErr = Math.abs(st.alt - st.gateAlt);
+      const centre = laneErr < 0.22 && altErr < 75;
       const aimedUpwind = st.lane < st.gateLane - 0.05;
       if (centre && (st.spraying || st.tank <= 0)) {
         st.centreGates++; st.cleanRows++;
@@ -237,7 +238,8 @@ function step(dt) {
         if (st.combo === 1) unlockFeat(0);
       } else {
         if (st.combo >= 4) banner("SWATH BROKEN - COMBO LOST", true);
-        else banner(centre ? "GATE DRY - SPRAY THROUGH IT" : "GATE MISSED", true);
+        else banner(laneErr < 0.22 && altErr >= 75 ? "RING HIGH/LOW - MATCH ITS HEIGHT"
+          : centre ? "GATE DRY - SPRAY THROUGH IT" : "RING MISSED", true);
         st.combo = 0;
         say(RADIO_LINES.drift);
       }
@@ -248,7 +250,10 @@ function step(dt) {
       if (st.combo >= 4) st.checklist[2].done = true;
       st.gate++;
       st.gateZ = 0.92;
-      st.gateLane = clamp(st.gateLane + (Math.random() - 0.5) * 1.1, -0.85, 0.85);
+      if (st.gate <= sortie.gates) {
+        st.gateLane = sortie.route[st.gate - 1][0];
+        st.gateAlt = sortie.route[st.gate - 1][1];
+      }
       if (st.gate > sortie.gates) {
         st.phase = "land";
         banner("ROWS DONE - LAND RWY 27");
@@ -328,30 +333,55 @@ function chooseDecision(i) {
 
 function drawFly() {
   drawWorld(x, world, st, st.t);
-  // gate ring ahead, growing as it approaches
+  // fixed ring route: active ring lit and numbered, the next rings
+  // visible ahead smaller and dimmer, forming the line to fly
   if (st.phase === "work") {
-    const pr = project(st.gateLane, st.gateZ, st.camX);
-    const gy = pr.y - 300 * pr.scale + 6;
-    const gr = 30 + (1 - st.gateZ) * 128;
-    const glow = x.createRadialGradient(pr.x, gy, gr * 0.55, pr.x, gy, gr * 1.3);
-    glow.addColorStop(0, "rgba(255,220,120,0)");
-    glow.addColorStop(0.78, "rgba(255,205,90,.30)");
-    glow.addColorStop(1, "rgba(255,205,90,0)");
-    x.fillStyle = glow;
-    x.beginPath(); x.arc(pr.x, gy, gr * 1.3, 0, 7); x.fill();
-    x.strokeStyle = "#ffffff"; x.lineWidth = 6;
-    x.beginPath(); x.arc(pr.x, gy, gr + 12, 0, 7); x.stroke();
-    const rg = x.createLinearGradient(pr.x - gr, gy - gr, pr.x + gr, gy + gr);
-    rg.addColorStop(0, "#ffe89a"); rg.addColorStop(0.55, "#f5b93e"); rg.addColorStop(1, "#b97a14");
-    x.strokeStyle = rg; x.lineWidth = 19;
-    x.beginPath(); x.arc(pr.x, gy, gr, 0, 7); x.stroke();
-    // guide line from nose to gate
-    x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 3; x.setLineDash([10, 12]);
-    x.beginPath(); x.moveTo(640 + st.lane * 300, 430); x.lineTo(pr.x, gy + gr * 0.6);
+    const ringAt = (gi) => {
+      const [lane, alt] = st.sortie.route[gi - 1];
+      const z = st.gateZ + (gi - st.gate) * 0.36;
+      if (z > 1.25) return null;
+      const pr = project(lane, Math.min(z, 1), st.camX);
+      const gy = pr.y - 300 * pr.scale + 6 - (alt - 312) * 0.55 * pr.scale;
+      const gr = Math.max(13, 30 + (1 - Math.min(z, 1)) * 128);
+      return { pr, gy, gr, z };
+    };
+    // dashed route line through the upcoming rings
+    x.strokeStyle = "rgba(255,255,255,.5)"; x.lineWidth = 3; x.setLineDash([8, 10]);
+    x.beginPath();
+    x.moveTo(640 + st.lane * 300, 430);
+    for (let gi = st.gate; gi <= Math.min(st.sortie.gates, st.gate + 3); gi++) {
+      const r = ringAt(gi); if (r) x.lineTo(r.pr.x, r.gy);
+    }
     x.stroke(); x.setLineDash([]);
-    rr(x, pr.x - 118, gy - gr - 58, 236, 40, 20, "rgba(10,40,50,.9)", "#ffcd6e");
-    txt(x, `GATE ${Math.min(st.gate, st.sortie.gates)}/${st.sortie.gates} · ${Math.round(st.gateZ * 480)} M`,
-      pr.x, gy - gr - 31, 20, "#fff3d6", "center");
+    for (let gi = Math.min(st.sortie.gates, st.gate + 3); gi >= st.gate; gi--) {
+      const r = ringAt(gi); if (!r) continue;
+      const active = gi === st.gate;
+      x.globalAlpha = active ? 1 : 0.55;
+      if (active) {
+        const glow = x.createRadialGradient(r.pr.x, r.gy, r.gr * 0.55, r.pr.x, r.gy, r.gr * 1.3);
+        glow.addColorStop(0, "rgba(255,220,120,0)");
+        glow.addColorStop(0.78, "rgba(255,205,90,.30)");
+        glow.addColorStop(1, "rgba(255,205,90,0)");
+        x.fillStyle = glow;
+        x.beginPath(); x.arc(r.pr.x, r.gy, r.gr * 1.3, 0, 7); x.fill();
+        x.strokeStyle = "#ffffff"; x.lineWidth = 6;
+        x.beginPath(); x.arc(r.pr.x, r.gy, r.gr + 12, 0, 7); x.stroke();
+      }
+      const rg = x.createLinearGradient(r.pr.x - r.gr, r.gy - r.gr, r.pr.x + r.gr, r.gy + r.gr);
+      rg.addColorStop(0, active ? "#ffe89a" : "#d8e6ea");
+      rg.addColorStop(0.55, active ? "#f5b93e" : "#9fc4d4");
+      rg.addColorStop(1, active ? "#b97a14" : "#5a8a9c");
+      x.strokeStyle = rg; x.lineWidth = active ? 19 : 10;
+      x.beginPath(); x.arc(r.pr.x, r.gy, r.gr, 0, 7); x.stroke();
+      txt(x, String(gi), r.pr.x, r.gy - r.gr - 14, active ? 22 : 16,
+        active ? "#7c4a00" : "#d8eef5", "center");
+      x.globalAlpha = 1;
+      if (active) {
+        rr(x, r.pr.x - 132, r.gy - r.gr - 74, 264, 40, 20, "rgba(10,40,50,.9)", "#ffcd6e");
+        txt(x, `RING ${gi}/${st.sortie.gates} · ${Math.round(st.gateZ * 480)} M · ${st.gateAlt} FT`,
+          r.pr.x, r.gy - r.gr - 47, 19, "#fff3d6", "center");
+      }
+    }
   }
   // ghost swath: where the plume will land, offset by drift
   const planePx = 640 + st.lane * 300;

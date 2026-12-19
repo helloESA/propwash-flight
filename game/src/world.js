@@ -1,7 +1,7 @@
 // Pseudo-3D valley: patchwork ground plane plus props that spawn at
 // the horizon, grow as they approach, sweep past the camera and are
 // recycled. Nothing in the world stands still while you fly.
-import { shadeColor } from "./plane.js?v=6";
+import { shadeColor } from "./plane.js?v=8";
 
 export const VIEW = { w: 1280, h: 800, horizon: 372 };
 
@@ -133,6 +133,40 @@ export function drawWorld(x, world, state, t) {
       x.strokeStyle = "rgba(50,95,42,.5)"; x.lineWidth = 2; x.stroke();
     }
   }
+  // winding river splitting the valley toward the horizon
+  const riverX = (yy) => {
+    const d = (yy - horizon) / 520;
+    return VIEW.w / 2 + 150 - state.camX * d * 260
+      + Math.sin(d * 5.2 - world.distance * 0.004) * 130 * d;
+  };
+  x.lineCap = "round";
+  for (const [wMul, col] of [[1, "#2f8fc4"], [0.72, "#4fb6d9"], [0.34, "#a8e4f7"]]) {
+    x.strokeStyle = col;
+    x.beginPath();
+    for (let yy = horizon + 4; yy <= VIEW.h + 30; yy += 22) {
+      const d = (yy - horizon) / 520;
+      x.lineWidth = (4 + d * d * 92) * wMul;
+      const rx = riverX(yy);
+      yy === horizon + 4 ? x.moveTo(rx, yy) : x.lineTo(rx, yy);
+      x.stroke(); x.beginPath(); x.moveTo(rx, yy);
+    }
+    x.stroke();
+  }
+  // distant pine clusters scattered by depth along the valley
+  for (let i = 0; i < 42; i++) {
+    const zz = ((i * 0.618 + world.scroll * 0.14) % 1);
+    const pr = project(Math.sin(i * 12.9) * 1.7, 1 - zz * 0.55, state.camX);
+    if (pr.x < -30 || pr.x > VIEW.w + 30) continue;
+    const u = 15 * pr.scale;
+    x.fillStyle = "#2f6e3d";
+    x.beginPath();
+    x.moveTo(pr.x, pr.y - u * 2.1); x.lineTo(pr.x - u * 0.62, pr.y);
+    x.lineTo(pr.x + u * 0.62, pr.y); x.closePath(); x.fill();
+    x.fillStyle = "#4cab55";
+    x.beginPath();
+    x.moveTo(pr.x, pr.y - u * 2.1); x.lineTo(pr.x - u * 0.3, pr.y - u * 0.7);
+    x.lineTo(pr.x + u * 0.3, pr.y - u * 0.7); x.closePath(); x.fill();
+  }
   // crop-row texture rushing under the plane
   x.strokeStyle = "rgba(255,255,255,.18)"; x.lineWidth = 3;
   for (let i = -8; i <= 8; i++) {
@@ -181,6 +215,30 @@ function mountainLayer(x, base, amp, col, shift, phase) {
     x.lineTo(i * 160 - 60 - shift, base - amp * (0.45 + 0.55 * Math.abs(Math.sin(i * 1.7 + phase))));
   }
   x.lineTo(VIEW.w + 60, base); x.closePath(); x.fill();
+  // pale caps on the tallest peaks
+  x.fillStyle = "rgba(250,252,248,.92)";
+  for (let i = 0; i <= 9; i++) {
+    const hgt = amp * (0.45 + 0.55 * Math.abs(Math.sin(i * 1.7 + phase)));
+    if (hgt < amp * 0.78) continue;
+    const px2 = i * 160 - 60 - shift, py2 = base - hgt;
+    x.beginPath();
+    x.moveTo(px2 - 26, py2 + 30); x.lineTo(px2, py2); x.lineTo(px2 + 26, py2 + 30);
+    x.lineTo(px2 + 9, py2 + 21); x.lineTo(px2, py2 + 30); x.lineTo(px2 - 10, py2 + 20);
+    x.closePath(); x.fill();
+  }
+}
+
+function placeLabel(x, px, py, s, text) {
+  if (s < 0.34 || s > 1.15) return;
+  x.font = "700 13px Fredoka, Arial, sans-serif";
+  x.textAlign = "center";
+  x.fillStyle = "rgba(10,32,44,.55)";
+  const w = x.measureText(text).width + 16;
+  x.beginPath(); x.roundRect(px - w / 2, py - 13, w, 21, 10); x.fill();
+  x.fillStyle = "#fff6dc"; x.fillText(text, px, py + 2);
+  x.fillStyle = "#ffd76e";
+  x.beginPath(); x.arc(px, py + 14, 3, 0, 7); x.fill();
+  x.textAlign = "left";
 }
 
 function drawProp(x, p, px, py, s, t, state) {
@@ -217,6 +275,7 @@ function drawProp(x, p, px, py, s, t, state) {
       x.moveTo(px - u * 0.38, py - u * 0.85); x.lineTo(px + u * 0.38, py);
       x.moveTo(px + u * 0.38, py - u * 0.85); x.lineTo(px - u * 0.38, py);
       x.stroke();
+      if (p.type === "barn") placeLabel(x, px, py - u * 2.62, s, "RED BARN");
       break;
     }
     case "silo": {
@@ -230,6 +289,7 @@ function drawProp(x, p, px, py, s, t, state) {
         x.beginPath(); x.moveTo(px - u * 0.5, py - u * 2.9 + i * u * 0.58);
         x.lineTo(px + u * 0.5, py - u * 2.9 + i * u * 0.58); x.stroke();
       }
+      placeLabel(x, px, py - u * 3.62, s, "SILO TOWER");
       break;
     }
     case "windmill": {
@@ -284,7 +344,7 @@ function drawProp(x, p, px, py, s, t, state) {
       }
       if (s > 0.5 && s < 1.05) {
         x.fillStyle = "#342412"; x.font = `700 ${Math.min(19, Math.max(11, u * 0.34))}px Fredoka, Arial`;
-        x.textAlign = "center"; x.fillText("HIVES - KEEP SPRAY OFF", px, py - u * 1.55); x.textAlign = "left";
+        x.textAlign = "center"; x.fillText("HIVES · KEEP SPRAY OFF", px, py - u * 1.55); x.textAlign = "left";
       }
       break;
     }

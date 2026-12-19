@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW } from "./world.js?v=6";
+import { VIEW } from "./world.js?v=8";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -119,9 +119,9 @@ export function drawTopHud(x, st) {
 }
 
 export function drawMinimap(x, st, world) {
-  const mx = 1152, my = 96, R = 78;
+  const mx = 1152, my = 102, R = 84;
   x.save();
-  x.beginPath(); x.arc(mx, my, R, 0, 7); x.clip();
+  x.beginPath(); x.roundRect(mx - 100, my - 84, 200, 168, 18); x.clip();
   const cols = ["#8fce62", "#e8c85a", "#5fae4e", "#a8d86e"];
   for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
     x.fillStyle = cols[(i * 2 + j) % 4];
@@ -151,16 +151,25 @@ export function drawMinimap(x, st, world) {
   x.beginPath(); x.moveTo(0, -19); x.lineTo(0, 19); x.stroke(); x.setLineDash([]);
   x.restore();
   txt(x, "RWY", rwX + 11, rwY + 4, 12, "#123028");
-  // gate ring markers, current one lit and numbered
+  // fixed ring route on the minimap: line + numbered rings
+  const routePt = (gi) => {
+    const [lane] = st.sortie.route[gi - 1];
+    return [mx + lane * 62, my + 58 - (gi / st.sortie.gates) * 104];
+  };
+  x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 2.5; x.setLineDash([5, 4]);
+  x.beginPath();
   for (let gi = 1; gi <= st.sortie.gates; gi++) {
-    const ga = (gi / st.sortie.gates) * Math.PI * 2 - Math.PI / 2;
-    const gx = mx + Math.cos(ga) * 54, gy = my + Math.sin(ga) * 54;
-    const cur = gi === st.gate;
-    const done = gi < st.gate;
-    x.strokeStyle = cur ? "#ffb020" : done ? "#268034" : "rgba(255,255,255,.8)";
-    x.lineWidth = cur ? 5 : 3;
-    x.beginPath(); x.arc(gx, gy, cur ? 10 : 6.5, 0, 7); x.stroke();
-    if (cur) txt(x, String(gi), gx, gy + 5, 13, "#7c4a00", "center");
+    const [gx, gy] = routePt(gi);
+    gi === 1 ? x.moveTo(gx, gy) : x.lineTo(gx, gy);
+  }
+  x.stroke(); x.setLineDash([]);
+  for (let gi = 1; gi <= st.sortie.gates; gi++) {
+    const [gx, gy] = routePt(gi);
+    const cur = gi === st.gate, done = gi < st.gate;
+    x.strokeStyle = cur ? "#ffb020" : done ? "#268034" : "rgba(255,255,255,.9)";
+    x.lineWidth = cur ? 4.5 : 2.5;
+    x.beginPath(); x.arc(gx, gy, cur ? 9 : 5.5, 0, 7); x.stroke();
+    if (cur) txt(x, String(gi), gx, gy + 4.5, 12, "#7c4a00", "center");
   }
   // spray trail behind the plane
   x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 3;
@@ -172,9 +181,11 @@ export function drawMinimap(x, st, world) {
   });
   x.stroke();
   x.restore();
-  x.strokeStyle = "#d8b25e"; x.lineWidth = 7;
-  x.beginPath(); x.arc(mx, my, R, 0, 7); x.stroke();
-  txt(x, "N", mx, my - 60, 15, "#123028", "center");
+  x.strokeStyle = "#d8b25e"; x.lineWidth = 6;
+  x.beginPath(); x.roundRect(mx - 100, my - 84, 200, 168, 18); x.stroke();
+  rr(x, mx - 100, my - 84, 200, 30, 15, "rgba(10,32,44,.88)", null);
+  txt(x, "VALLEY 7", mx - 84, my - 63, 14, "#ffcd6e");
+  txt(x, "N ↑", mx + 66, my - 63, 15, "#ffffff");
   // plane arrow: moves with the plane, banks with the plane
   const pax = mx + st.lane * 34, pay = my + 16 + (st.alt - 300) * -0.03;
   x.save(); x.translate(pax, pay); x.rotate(st.bank * 0.7);
