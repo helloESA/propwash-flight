@@ -1,176 +1,175 @@
-// Biplane sprite, CHASE view from directly behind: the aircraft sits
-// centred in frame flying away from the viewer toward the gate/runway
-// ahead. Two stacked wings spread symmetrically left-right with
-// struts, the fuselage narrows forward to the cowling and prop disc
-// at centre-front, cockpit + pilot seen from behind, tailplane and
-// fin nearest the viewer at the bottom, fixed gear and a spray bar
-// under the lower wing. Bank rolls the whole aircraft; pitch
-// foreshortens it gently. Silhouette must read as a biplane at a
-// glance, even shrunk to the judge's 768x480 sheet.
+// Biplane sprite, chase from behind-above (pattern Esa pointed at
+// 19/12): the fuselage runs VERTICALLY down the centre of frame —
+// nose and prop at the top, tail nearest the viewer at the bottom —
+// the wings spread horizontally with a slight sweep, cockpit oval
+// mid-body, small tailplane at the bottom. Our version stays a
+// harvest biplane: stacked gold wings with struts, barn-red body,
+// cyan cockpit with helmeted pilot seen from behind, spray bar
+// under the lower wing. Bank rolls the aircraft; pitch is gentle.
 export function drawBiplane(x, cx, cy, s, bank, pitch, plane, sprayOn) {
   x.save();
   x.translate(cx, cy);
-  x.rotate(bank * 0.35);
-  // pitch: nose-up stretches the body away, nose-down foreshortens
-  x.scale(s * (1 + pitch * 0.03), s * (1 - pitch * 0.07));
+  x.rotate(bank * 0.38);
+  x.scale(s * (1 + pitch * 0.02), s * (1 - pitch * 0.06));
 
   const wing = plane.wing, body = plane.body;
   const shade = (c, f) => shadeColor(c, f);
-  const flutter = Math.sin(performance.now() / 90) * 7;
+  const flutter = Math.sin(performance.now() / 90) * 6;
 
-  // ground shadow centred under the aircraft, sliding with bank
-  x.fillStyle = "rgba(20,40,20,.28)";
-  x.beginPath(); x.ellipse(bank * 70, 172, 250, 20, 0, 0, 7); x.fill();
+  // ground shadow centred below, sliding with bank
+  x.fillStyle = "rgba(20,40,20,.26)";
+  x.beginPath(); x.ellipse(bank * 80, 205, 230, 18, 0, 0, 7); x.fill();
 
-  // ---- prop disc at centre-front, behind everything else ----
-  x.save();
-  x.translate(0, -148);
-  x.fillStyle = "rgba(74,58,40,.20)";
-  x.beginPath(); x.ellipse(0, 0, 98, 108, 0, 0, 7); x.fill();
-  x.strokeStyle = "rgba(70,55,35,.5)"; x.lineWidth = 4;
-  x.beginPath(); x.ellipse(0, 0, 98, 108, 0, 0, 7); x.stroke();
-  // two blurred blades, spinning
-  const pa = performance.now() / 28;
-  x.strokeStyle = "rgba(60,44,26,.65)"; x.lineWidth = 11; x.lineCap = "round";
+  // ---- prop disc: a flat ellipse at the nose, top centre ----
+  x.save(); x.translate(0, -172);
+  x.fillStyle = "rgba(74,58,40,.18)";
+  x.beginPath(); x.ellipse(0, 0, 104, 26, 0, 0, 7); x.fill();
+  const pa = performance.now() / 24;
+  x.strokeStyle = "rgba(60,44,26,.7)"; x.lineWidth = 10; x.lineCap = "round";
   for (const off of [0, Math.PI]) {
     x.beginPath();
-    x.moveTo(Math.cos(pa + off) * 18, Math.sin(pa + off) * 20);
-    x.lineTo(Math.cos(pa + off) * 92, Math.sin(pa + off) * 102);
+    x.moveTo(Math.cos(pa + off) * 14, Math.sin(pa + off) * 4);
+    x.lineTo(Math.cos(pa + off) * 98, Math.sin(pa + off) * 24);
     x.stroke();
   }
   x.restore();
 
-  // ---- upper wing, spread symmetrically ----
-  wingShape(x, 0, -98, 302, 25, 0, shade(wing, 1.12), shade(wing, 0.72));
+  // ---- upper wing: wide, slight sweep down toward the tips ----
+  wingHalf(x, -1, -58, 292, 21, shade(wing, 1.14), shade(wing, 0.7));
+  wingHalf(x, 1, -58, 292, 21, shade(wing, 1.14), shade(wing, 0.7));
 
-  // ---- fuselage: narrow at the nose (top), widening to the tail ----
-  const fg = x.createLinearGradient(-52, 0, 52, 0);
-  fg.addColorStop(0, shade(body, 0.55));
-  fg.addColorStop(0.38, body);
-  fg.addColorStop(0.5, shade(body, 1.3));
-  fg.addColorStop(0.62, body);
-  fg.addColorStop(1, shade(body, 0.55));
+  // ---- fuselage: long vertical body, nose top to tail bottom ----
+  const fg = x.createLinearGradient(-46, 0, 46, 0);
+  fg.addColorStop(0, shade(body, 0.52));
+  fg.addColorStop(0.36, body);
+  fg.addColorStop(0.5, shade(body, 1.32));
+  fg.addColorStop(0.64, body);
+  fg.addColorStop(1, shade(body, 0.52));
   x.fillStyle = fg;
   x.beginPath();
-  x.moveTo(-30, -138);                                    // cowling left
-  x.bezierCurveTo(-46, -70, -50, 10, -44, 78);            // left flank
-  x.bezierCurveTo(-40, 112, -20, 128, 0, 130);             // tail underside
-  x.bezierCurveTo(20, 128, 40, 112, 44, 78);
-  x.bezierCurveTo(50, 10, 46, -70, 30, -138);              // right flank
-  x.bezierCurveTo(14, -152, -14, -152, -30, -138);         // cowling top
+  x.moveTo(-24, -168);                                   // cowling
+  x.bezierCurveTo(-44, -120, -47, -40, -42, 40);         // left flank
+  x.bezierCurveTo(-38, 110, -24, 158, 0, 172);           // to tail tip
+  x.bezierCurveTo(24, 158, 38, 110, 42, 40);
+  x.bezierCurveTo(47, -40, 44, -120, 24, -168);
+  x.bezierCurveTo(10, -182, -10, -182, -24, -168);
   x.closePath(); x.fill();
   x.strokeStyle = "rgba(70,25,15,.5)"; x.lineWidth = 3; x.stroke();
-  // spine highlight down the centre so the body has volume
-  x.fillStyle = "rgba(255,255,255,.26)";
-  x.beginPath(); x.ellipse(0, -6, 13, 104, 0, 0, 7); x.fill();
-  // cheatline stripes running forward on both flanks
+  // spine highlight + cheatlines for volume
+  x.fillStyle = "rgba(255,255,255,.24)";
+  x.beginPath(); x.ellipse(0, -10, 11, 140, 0, 0, 7); x.fill();
   x.strokeStyle = "#ffd76e"; x.lineWidth = 6; x.lineCap = "round";
   for (const sd of [-1, 1]) {
-    x.beginPath(); x.moveTo(sd * 38, 92);
-    x.quadraticCurveTo(sd * 44, 0, sd * 27, -116); x.stroke();
+    x.beginPath(); x.moveTo(sd * 33, 130);
+    x.quadraticCurveTo(sd * 41, 0, sd * 24, -140); x.stroke();
   }
+  // spinner at the very top
+  x.fillStyle = "#3c2819"; x.beginPath(); x.arc(0, -172, 13, 0, 7); x.fill();
+  x.fillStyle = "#d8b25e"; x.beginPath(); x.arc(0, -172, 6, 0, 7); x.fill();
 
-  // ---- nose cowling + spinner, dead centre ahead ----
-  x.fillStyle = grad(x, -40, -186, 40, -108, shade(body, 1.3), shade(body, 0.55));
-  x.beginPath(); x.ellipse(0, -146, 40, 42, 0, 0, 7); x.fill();
-  x.strokeStyle = "rgba(70,25,15,.55)"; x.lineWidth = 3; x.stroke();
-  x.fillStyle = "rgba(30,20,12,.85)";
-  x.beginPath(); x.ellipse(0, -146, 24, 27, 0, 0, 7); x.fill(); // intake ring
-  x.fillStyle = "#3c2819"; x.beginPath(); x.arc(0, -146, 13, 0, 7); x.fill();
-  x.fillStyle = "#d8b25e"; x.beginPath(); x.arc(0, -146, 6, 0, 7); x.fill();
-
-  // ---- cockpit + pilot from behind, head turns into the bank ----
-  const cg = x.createLinearGradient(0, -96, 0, -30);
+  // ---- cockpit oval mid-body + pilot from behind ----
+  const cg = x.createLinearGradient(0, -78, 0, 6);
   cg.addColorStop(0, "#eafbff"); cg.addColorStop(0.55, "#9fd8ef"); cg.addColorStop(1, "#4d8fb5");
   x.fillStyle = cg;
-  x.beginPath(); x.ellipse(0, -62, 34, 40, 0, 0, 7); x.fill();
+  x.beginPath(); x.ellipse(0, -36, 30, 46, 0, 0, 7); x.fill();
   x.strokeStyle = "#5a4632"; x.lineWidth = 6; x.stroke();
-  const hx = bank * 12, hy = -66;
-  // scarf streaming back toward the viewer, fluttering
+  const hx = bank * 11, hy = -44;
+  // scarf streaming down toward the viewer
   x.strokeStyle = "#e8eef2"; x.lineWidth = 10; x.lineCap = "round";
-  x.beginPath(); x.moveTo(hx - 8, hy + 16);
-  x.quadraticCurveTo(hx - 34, hy + 44 + flutter, hx - 22, hy + 82 - flutter);
+  x.beginPath(); x.moveTo(hx - 7, hy + 15);
+  x.quadraticCurveTo(hx - 30, hy + 46 + flutter, hx - 18, hy + 86 - flutter);
   x.stroke();
   x.strokeStyle = "#c0392b"; x.lineWidth = 4;
-  x.beginPath(); x.moveTo(hx - 5, hy + 18);
-  x.quadraticCurveTo(hx - 29, hy + 46 + flutter, hx - 18, hy + 80 - flutter);
+  x.beginPath(); x.moveTo(hx - 4, hy + 17);
+  x.quadraticCurveTo(hx - 25, hy + 48 + flutter, hx - 14, hy + 84 - flutter);
   x.stroke();
-  // shoulders + leather helmet (back of head, ear flaps, goggle strap)
+  // shoulders + leather helmet, back of head
   x.fillStyle = "#6e4a2f";
-  x.beginPath(); x.ellipse(hx, hy + 30, 27, 17, 0, 0, 7); x.fill();
-  x.fillStyle = "#7a4a2b"; x.beginPath(); x.arc(hx, hy, 19, 0, 7); x.fill();
+  x.beginPath(); x.ellipse(hx, hy + 30, 25, 16, 0, 0, 7); x.fill();
+  x.fillStyle = "#7a4a2b"; x.beginPath(); x.arc(hx, hy, 18, 0, 7); x.fill();
   x.fillStyle = shade("#7a4a2b", 0.78);
-  x.fillRect(hx - 20, hy - 6, 8, 24); x.fillRect(hx + 12, hy - 6, 8, 24);
+  x.fillRect(hx - 19, hy - 6, 8, 23); x.fillRect(hx + 11, hy - 6, 8, 23);
   x.strokeStyle = "#342412"; x.lineWidth = 5;
-  x.beginPath(); x.moveTo(hx - 18, hy - 4); x.lineTo(hx + 18, hy - 4); x.stroke();
+  x.beginPath(); x.moveTo(hx - 17, hy - 4); x.lineTo(hx + 17, hy - 4); x.stroke();
   x.fillStyle = "rgba(255,255,255,.35)";
-  x.beginPath(); x.ellipse(hx - 7, hy - 11, 9, 5, -0.5, 0, 7); x.fill();
-  // canopy glass shine over the pilot
+  x.beginPath(); x.ellipse(hx - 6, hy - 11, 8, 5, -0.5, 0, 7); x.fill();
   x.fillStyle = "rgba(255,255,255,.30)";
-  x.beginPath(); x.ellipse(-13, -82, 10, 20, -0.35, 0, 7); x.fill();
+  x.beginPath(); x.ellipse(-12, -62, 9, 20, -0.3, 0, 7); x.fill();
 
-  // ---- interplane struts, symmetric pairs ----
+  // ---- struts between the wings, symmetric ----
   x.strokeStyle = "#6b4a1e"; x.lineWidth = 8; x.lineCap = "round";
-  for (const dx of [-212, -112, 112, 212]) {
-    x.beginPath(); x.moveTo(dx, -86); x.lineTo(dx * 0.94, 30); x.stroke();
+  for (const dx of [-205, -105, 105, 205]) {
+    x.beginPath(); x.moveTo(dx, -44); x.lineTo(dx * 0.92, 52); x.stroke();
   }
-  // cabane struts from fuselage up to the upper wing centre
-  x.lineWidth = 7;
-  x.beginPath(); x.moveTo(-30, -52); x.lineTo(-52, -92); x.stroke();
-  x.beginPath(); x.moveTo(30, -52); x.lineTo(52, -92); x.stroke();
-  // rigging wires, faint X between strut pairs
-  x.strokeStyle = "rgba(60,45,25,.4)"; x.lineWidth = 2.5;
+  x.strokeStyle = "rgba(60,45,25,.38)"; x.lineWidth = 2.5;
   for (const sd of [-1, 1]) {
-    x.beginPath(); x.moveTo(sd * 112, -84); x.lineTo(sd * 200, 28); x.stroke();
-    x.beginPath(); x.moveTo(sd * 212, -84); x.lineTo(sd * 106, 28); x.stroke();
+    x.beginPath(); x.moveTo(sd * 105, -42); x.lineTo(sd * 190, 50); x.stroke();
+    x.beginPath(); x.moveTo(sd * 205, -42); x.lineTo(sd * 98, 50); x.stroke();
   }
 
-  // ---- lower wing, in front of the fuselage ----
-  wingShape(x, 0, 42, 282, 27, 0, shade(wing, 1.08), shade(wing, 0.66));
-  x.fillStyle = "rgba(124,36,24,.9)";
-  x.font = "700 27px Fredoka, Arial, sans-serif";
+  // ---- lower wing: shorter, below the cockpit ----
+  wingHalf(x, -1, 62, 252, 23, shade(wing, 1.08), shade(wing, 0.64));
+  wingHalf(x, 1, 62, 252, 23, shade(wing, 1.08), shade(wing, 0.64));
+  x.fillStyle = "rgba(124,36,24,.92)";
+  x.font = "700 26px Fredoka, Arial, sans-serif";
   x.textAlign = "center";
-  x.fillText(plane.code, -168, 52);
-  x.fillText(plane.code, 168, 52);
+  x.fillText(plane.code, -150, 72);
+  x.fillText(plane.code, 150, 72);
   x.textAlign = "left";
 
-  // ---- fixed gear: symmetric legs, axle, wheels ----
+  // ---- wheels: symmetric, under the lower wing ----
   x.strokeStyle = "#46321f"; x.lineWidth = 9;
-  x.beginPath(); x.moveTo(-34, 66); x.lineTo(-96, 108); x.stroke();
-  x.beginPath(); x.moveTo(34, 66); x.lineTo(96, 108); x.stroke();
-  x.beginPath(); x.moveTo(-96, 108); x.lineTo(96, 108); x.stroke();
-  for (const wx of [-100, 100]) {
-    const wg = x.createRadialGradient(wx - 8, 100, 4, wx, 114, 28);
+  x.beginPath(); x.moveTo(-30, 84); x.lineTo(-88, 128); x.stroke();
+  x.beginPath(); x.moveTo(30, 84); x.lineTo(88, 128); x.stroke();
+  for (const wx of [-92, 92]) {
+    const wg = x.createRadialGradient(wx - 7, 124, 4, wx, 136, 27);
     wg.addColorStop(0, "#8a8a8a"); wg.addColorStop(0.55, "#333"); wg.addColorStop(1, "#101010");
-    x.fillStyle = wg; x.beginPath(); x.arc(wx, 114, 27, 0, 7); x.fill();
-    x.fillStyle = "#c9973f"; x.beginPath(); x.arc(wx, 114, 9, 0, 7); x.fill();
+    x.fillStyle = wg; x.beginPath(); x.ellipse(wx, 136, 20, 28, 0, 0, 7); x.fill();
+    x.fillStyle = "#c9973f"; x.beginPath(); x.arc(wx, 136, 8, 0, 7); x.fill();
   }
 
-  // ---- tailplane + fin, nearest the viewer ----
-  wingShape(x, 0, 112, 132, 17, 0, shade(wing, 1.05), shade(wing, 0.78));
-  x.fillStyle = grad(x, -16, 30, 16, 132, shade(body, 1.25), shade(body, 0.62));
+  // ---- tailplane + fin at the bottom, nearest the viewer ----
+  wingShape(x, 0, 152, 118, 15, 0, shade(wing, 1.06), shade(wing, 0.76));
+  x.fillStyle = grad(x, -14, 84, 14, 172, shade(body, 1.25), shade(body, 0.6));
   x.beginPath();
-  x.moveTo(-15, 128); x.lineTo(-13, 44);
-  x.quadraticCurveTo(0, 26, 13, 44);
-  x.lineTo(15, 128);
-  x.quadraticCurveTo(0, 138, -15, 128);
+  x.moveTo(-13, 168); x.lineTo(-11, 92);
+  x.quadraticCurveTo(0, 76, 11, 92);
+  x.lineTo(13, 168);
+  x.quadraticCurveTo(0, 178, -13, 168);
   x.closePath(); x.fill();
   x.strokeStyle = "rgba(70,25,15,.55)"; x.lineWidth = 3; x.stroke();
-  x.fillStyle = "#fff3d6"; // rudder stripe
-  x.beginPath(); x.moveTo(-6, 126); x.lineTo(-5, 52); x.lineTo(5, 52); x.lineTo(6, 126);
+  x.fillStyle = "#fff3d6";
+  x.beginPath(); x.moveTo(-5, 166); x.lineTo(-4, 100); x.lineTo(4, 100); x.lineTo(5, 166);
   x.closePath(); x.fill();
-  // tail skid
   x.strokeStyle = "#46321f"; x.lineWidth = 7;
-  x.beginPath(); x.moveTo(0, 130); x.lineTo(0, 152); x.stroke();
+  x.beginPath(); x.moveTo(0, 172); x.lineTo(0, 192); x.stroke();
 
-  // ---- spray bar under the lower wing, nozzles lit when spraying ----
+  // ---- spray bar under the lower wing ----
   x.strokeStyle = "#5a4632"; x.lineWidth = 7;
-  x.beginPath(); x.moveTo(-252, 82); x.lineTo(252, 82); x.stroke();
+  x.beginPath(); x.moveTo(-228, 100); x.lineTo(228, 100); x.stroke();
   for (let i = 0; i <= 10; i++) {
-    const nx = -230 + i * 46;
+    const nx = -210 + i * 42;
     x.fillStyle = sprayOn ? "#b8ffd0" : "#5a4632";
-    x.beginPath(); x.arc(nx, 86, sprayOn ? 7 : 5.5, 0, 7); x.fill();
+    x.beginPath(); x.arc(nx, 104, sprayOn ? 7 : 5.5, 0, 7); x.fill();
   }
+  x.restore();
+}
+
+// One swept half-wing: root at centre, tip dropped slightly.
+function wingHalf(x, sd, cy, half, thick, top, bottom) {
+  x.save(); x.translate(0, cy); x.scale(sd, 1);
+  const g = x.createLinearGradient(0, -thick, 0, thick + 16);
+  g.addColorStop(0, top); g.addColorStop(0.55, bottom); g.addColorStop(1, shadeColor(bottom, 0.7));
+  x.fillStyle = g;
+  x.beginPath();
+  x.moveTo(0, -thick);
+  x.quadraticCurveTo(half * 0.55, -thick + 4, half - 26, 2);
+  x.quadraticCurveTo(half + 16, 12, half - 34, thick + 8);
+  x.quadraticCurveTo(half * 0.5, thick + 14, 0, thick + 6);
+  x.closePath(); x.fill();
+  x.strokeStyle = "rgba(122,74,20,.6)"; x.lineWidth = 3; x.stroke();
+  x.fillStyle = "rgba(255,255,255,.32)";
+  x.beginPath(); x.ellipse(half * 0.48, -thick * 0.42, half * 0.42, 5, 0.03, 0, 7); x.fill();
   x.restore();
 }
 
