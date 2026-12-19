@@ -1,14 +1,14 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=11";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=11";
-import { drawBiplane } from "./plane.js?v=11";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=12";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=12";
+import { drawBiplane } from "./plane.js?v=12";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
-  drawBanner, drawDashboard, drawControlGuide, rr, txt,
-} from "./hud.js?v=11";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=11";
+  drawBanner, drawDashboard, drawControlGuide, rr, txt, txtFit, textW,
+} from "./hud.js?v=12";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=12";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
@@ -377,9 +377,11 @@ function drawFly() {
         active ? "#7c4a00" : "#d8eef5", "center");
       x.globalAlpha = 1;
       if (active) {
-        rr(x, r.pr.x - 132, r.gy - r.gr - 74, 264, 40, 20, "rgba(10,40,50,.9)", "#ffcd6e");
-        txt(x, `RING ${gi}/${st.sortie.gates} · ${Math.round(st.gateZ * 480)} M · ${st.gateAlt} FT`,
-          r.pr.x, r.gy - r.gr - 47, 19, "#fff3d6", "center");
+        const lab = `RING ${gi}/${st.sortie.gates} · ${Math.round(st.gateZ * 480)} M · ${st.gateAlt} FT`;
+        const pw = textW(x, lab, 19) + 40;
+        const px = Math.max(12, Math.min(1280 - 12 - pw, r.pr.x - pw / 2));
+        rr(x, px, r.gy - r.gr - 74, pw, 40, 20, "rgba(10,40,50,.9)", "#ffcd6e");
+        txt(x, lab, px + pw / 2, r.gy - r.gr - 47, 19, "#fff3d6", "center");
       }
     }
   }
@@ -414,10 +416,14 @@ function drawFly() {
   }
   // ghost-swath label pill, clear of the banner
   if (st.camera !== "cockpit") {
-    rr(x, 952, 656, 310, 40, 20, "rgba(255,246,220,.94)", "#268034");
-    txt(x, `GHOST SWATH · DRIFT +${st.driftM} M →`, 1107, 682, 18, "#0a4628", "center");
-    rr(x, 556, 606, 168, 36, 18, "rgba(10,40,50,.9)", "#ffcd6e");
-    txt(x, "SCORE " + st.score, 640, 630, 20, "#ffcd6e", "center");
+    const ghost = `GHOST SWATH · DRIFT +${st.driftM} M →`;
+    const gw = Math.max(310, textW(x, ghost, 18) + 44);
+    rr(x, 1262 - gw, 656, gw, 40, 20, "rgba(255,246,220,.94)", "#268034");
+    txt(x, ghost, 1262 - gw / 2, 682, 18, "#0a4628", "center");
+    const scoreLab = "SCORE " + st.score;
+    const sw = Math.max(168, textW(x, scoreLab, 20) + 44);
+    rr(x, 640 - sw / 2, 606, sw, 36, 18, "rgba(10,40,50,.9)", "#ffcd6e");
+    txt(x, scoreLab, 640, 630, 20, "#ffcd6e", "center");
   }
   drawTopHud(x, st);
   drawMinimap(x, st, world);
@@ -429,13 +435,13 @@ function drawFly() {
   drawBanner(x, st);
   if (st.stalled) {
     rr(x, 520, 158, 240, 58, 16, "rgba(92,24,14,.94)", "#ff9a6e");
-    txt(x, "⚠ STALL", 640, 198, 40, "#ffffff", "center");
+    txtFit(x, "⚠ STALL", 640, 198, 40, "#ffffff", "center", 216, 20);
   }
   drawDashboard(x, st);
   if (st.paused) {
     rr(x, 440, 300, 400, 130, 20, "rgba(10,32,44,.96)", "#d8b25e");
     txt(x, "PAUSED", 640, 356, 40, "#fff3d6", "center");
-    txt(x, "P resume · H controls · M map", 640, 396, 20, "#ffcd6e", "center");
+    txtFit(x, "P resume · H controls · M map", 640, 396, 20, "#ffcd6e", "center", 364, 12);
   }
   if (st.showGuide) drawControlGuide(x, "CONTROLS");
 }

@@ -1,8 +1,8 @@
 // Season map (scale proof), cockpit view, debrief with 24 feats.
-import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=11";
-import { rr, txt, woodPanel, keycap } from "./hud.js?v=11";
-import { drawBiplane } from "./plane.js?v=11";
-import { VALLEY } from "./world.js?v=11";
+import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=12";
+import { rr, txt, txtFit, woodPanel, keycap } from "./hud.js?v=12";
+import { drawBiplane } from "./plane.js?v=12";
+import { VALLEY } from "./world.js?v=12";
 
 export function drawSeasonMap(x, st, t) {
   // valley from above: patchwork, river, locust shadow in the west
@@ -68,11 +68,11 @@ export function drawSeasonMap(x, st, t) {
   }
   txt(x, "LOCUST FRONT →", 34, 560, 19, "#3a2a10");
   woodPanel(x, 24, 16, 760, 92);
-  txt(x, "PROPWASH: LAST SEASON", 52, 58, 36, "#fff3d6");
-  txt(x, "10 harvest sorties · 3 biplanes · 18 refits · 24 feats", 54, 88, 20, "#ffcd6e");
+  txtFit(x, "PROPWASH: LAST SEASON", 52, 58, 36, "#fff3d6", "left", 700, 18);
+  txtFit(x, "10 harvest sorties · 3 biplanes · 18 refits · 24 feats", 54, 88, 20, "#ffcd6e", "left", 700, 12);
   rr(x, 812, 16, 444, 92, 16, "rgba(10,32,44,.94)", "#d8b25e");
   txt(x, "SEASON", 836, 48, 16, "#ffcd6e");
-  txt(x, `Score ${st.totalScore} · Feats ${st.feats.size}/24`, 836, 80, 24, "#ffffff");
+  txtFit(x, `Score ${st.totalScore} · Feats ${st.feats.size}/24`, 836, 80, 24, "#ffffff", "left", 396, 13);
   // sortie route
   const nodes = SORTIES.map((s, i) => [104 + i * 74, 322 + Math.sin(i * 1.15) * 104]);
   x.strokeStyle = "rgba(255,255,255,.9)"; x.lineWidth = 5; x.setLineDash([14, 10]);
@@ -86,8 +86,8 @@ export function drawSeasonMap(x, st, t) {
     x.beginPath(); x.arc(nx, ny, cur ? 30 : 24, 0, 7); x.fill();
     x.strokeStyle = "#ffffff"; x.lineWidth = 4; x.stroke();
     txt(x, done || String(i + 1), nx, ny + 9, 24, "#ffffff", "center");
-    txt(x, s.name, nx, ny + 50, 13.5, "#123028", "center");
-    txt(x, s.verb, nx, ny + 72, 13, "#0a6b3a", "center");
+    txtFit(x, s.name, nx, ny + 50, 13.5, "#123028", "center", 72, 9);
+    txtFit(x, s.verb, nx, ny + 72, 13, "#0a6b3a", "center", 72, 9);
   });
   // biplane cards
   BIPLANES.forEach((p, i) => {
@@ -95,24 +95,24 @@ export function drawSeasonMap(x, st, t) {
     rr(x, a, 540, 240, 150, 16, sel ? "#fff6dc" : "rgba(255,246,220,.82)",
       sel ? "#c0392b" : "#96703c");
     drawBiplane(x, a + 112, 596, 0.30, 0, 0, p, false);
-    txt(x, `${p.code} ${p.name}`, a + 18, 662, 22, "#342412");
-    txt(x, p.role, a + 18, 684, 14, "#6e5028");
+    txtFit(x, `${p.code} ${p.name}`, a + 18, 662, 22, "#342412", "left", 204, 12);
+    txtFit(x, p.role, a + 18, 684, 14, "#6e5028", "left", 204, 9);
   });
   // refit grid 6x3
   rr(x, 788, 540, 468, 150, 16, "rgba(10,32,44,.94)", "#d8b25e");
   txt(x, "REFITS 18 · 6 SLOTS × 3 TIERS", 812, 570, 18, "#ffcd6e");
   REFIT_SLOTS.forEach((slot, i) => {
     const a = 812 + (i % 3) * 150, b = 584 + Math.floor(i / 3) * 52;
-    txt(x, slot.slot, a, b + 16, 15, "#ffffff");
+    txtFit(x, slot.slot, a, b + 16, 15, "#ffffff", "left", 140, 10);
     for (let tier = 0; tier < 3; tier++) {
       const owned = st.refits[i] > tier;
       rr(x, a + tier * 34, b + 24, 28, 18, 6, owned ? "#8dff9a" : "rgba(255,255,255,.18)",
         "#d8b25e");
     }
   });
-  txt(x, "← → choose sortie · ↑ ↓ choose biplane · ENTER fly · H controls",
-    640, 742, 21, "#123028", "center");
-  txt(x, st.sortie.brief, 640, 772, 19, "#0a4628", "center");
+  txtFit(x, "← → choose sortie · ↑ ↓ choose biplane · ENTER fly · H controls",
+    640, 742, 21, "#123028", "center", 1220, 12);
+  txtFit(x, st.sortie.brief, 640, 772, 19, "#0a4628", "center", 1220, 11);
 }
 
 export function drawCockpit(x, st, t) {
@@ -182,9 +182,9 @@ export function drawCockpit(x, st, t) {
       x.beginPath(); x.moveTo(gx, gy);
       x.lineTo(gx + 56 * Math.cos(r), gy + 56 * Math.sin(r)); x.stroke();
       x.fillStyle = "#ffcd6e"; x.beginPath(); x.arc(gx, gy, 8, 0, 7); x.fill();
-      txt(x, val, gx, gy + 42, 19, "#ffffff", "center");
+      txtFit(x, val, gx, gy + 42, 19, "#ffffff", "center", 104, 11);
     }
-    txt(x, label, gx, gy + 92, 15, "#ffcd6e", "center");
+    txtFit(x, label, gx, gy + 92, 15, "#ffcd6e", "center", 150, 10);
   });
   // yoke
   x.strokeStyle = "#26313a"; x.lineWidth = 17; x.lineCap = "round";
@@ -201,10 +201,10 @@ export function drawCockpit(x, st, t) {
     x.beginPath(); x.arc(1000 + i * 56, 322, 17, 0, 7); x.fill();
     x.strokeStyle = "#d8b25e"; x.lineWidth = 3; x.stroke();
   }
-  txt(x, `Sink ${Math.round(-st.vs)} FPM · Centre ${st.centreErr} M`, 976, 368, 18, "#ffffff");
-  txt(x, `Speed ${Math.round(st.speed)} KT · Wind ${st.windKt} KT`, 976, 396, 18, "#ffffff");
-  txt(x, st.decision ? "1 LAND   2 GO AROUND" : "Grade preview: " + st.gradePreview,
-    976, 428, 19, "#8dff9a");
+  txtFit(x, `Sink ${Math.round(-st.vs)} FPM · Centre ${st.centreErr} M`, 976, 368, 18, "#ffffff", "left", 254, 10);
+  txtFit(x, `Speed ${Math.round(st.speed)} KT · Wind ${st.windKt} KT`, 976, 396, 18, "#ffffff", "left", 254, 10);
+  txtFit(x, st.decision ? "1 LAND   2 GO AROUND" : "Grade preview: " + st.gradePreview,
+    976, 428, 19, "#8dff9a", "left", 254, 11);
   txt(x, "C = chase view", 1180, 700, 16, "#ffcd6e", "center");
 }
 
@@ -218,8 +218,8 @@ export function drawDebrief(x, st) {
     x.fillRect(i * 112, 660 + (i % 3) * 34, 112, 140);
   }
   woodPanel(x, 24, 16, 700, 92);
-  txt(x, `DEBRIEF · ${st.sortie.name.toUpperCase()}`, 52, 58, 34, "#fff3d6");
-  txt(x, st.sortie.goal, 54, 88, 19, "#ffcd6e");
+  txtFit(x, `DEBRIEF · ${st.sortie.name.toUpperCase()}`, 52, 58, 34, "#fff3d6", "left", 644, 17);
+  txtFit(x, st.sortie.goal, 54, 88, 19, "#ffcd6e", "left", 644, 11);
   // big grade stamp
   x.save(); x.translate(1130, 96); x.rotate(-0.14);
   x.strokeStyle = st.grade === "S" || st.grade === "A" ? "#268034" : "#c0392b";
@@ -242,15 +242,15 @@ export function drawDebrief(x, st) {
   ];
   rows.forEach(([a, b, c], i) => {
     const y = 172 + i * 38;
-    txt(x, a, 52, y, 21, i === 7 ? "#342412" : "#4a3a22");
-    txt(x, b, 380, y, 21, "#0a4628");
-    txt(x, c, 556, y, 21, c.startsWith("-") && c !== "-0" ? "#c0392b" : "#268034", "right");
+    txtFit(x, a, 52, y, 21, i === 7 ? "#342412" : "#4a3a22", "left", 316, 12);
+    txtFit(x, b, 380, y, 21, "#0a4628", "left", 96, 12);
+    txtFit(x, c, 556, y, 21, c.startsWith("-") && c !== "-0" ? "#c0392b" : "#268034", "right", 72, 12);
     if (i < 7) {
       x.strokeStyle = "rgba(150,112,60,.4)"; x.lineWidth = 2;
       x.beginPath(); x.moveTo(52, y + 12); x.lineTo(556, y + 12); x.stroke();
     }
   });
-  txt(x, "“" + st.radio + "” - Mabel, silo tower", 52, 494, 19, "#6e5028");
+  txtFit(x, "“" + st.radio + "” - Mabel, silo tower", 52, 494, 19, "#6e5028", "left", 532, 11);
   // pilot and Mabel react to the grade, side by side
   drawBiplane(x, 210, 600, 0.34, st.grade === "F" ? 0.4 : -0.15, 0, BIPLANES[st.planeIndex], false);
   const mood = st.grade === "S" || st.grade === "A" ? "happy" : st.grade === "F" ? "worried" : "calm";
@@ -266,7 +266,7 @@ export function drawDebrief(x, st) {
     rr(x, a, b, 144, 50, 12, got ? "#fff6dc" : "rgba(255,255,255,.10)",
       got ? "#ffb020" : "rgba(216,178,94,.4)");
     featIcon(x, FEAT_ICONS[i], a + 26, b + 25, got);
-    txt(x, name, a + 48, b + 21, 11, got ? "#342412" : "#8a97a2");
+    txtFit(x, name, a + 48, b + 21, 11, got ? "#342412" : "#8a97a2", "left", 90, 8);
     txt(x, got ? "UNLOCKED" : "locked", a + 48, b + 39, 11, got ? "#268034" : "#5a6a72");
   });
   // season log strip
@@ -274,9 +274,9 @@ export function drawDebrief(x, st) {
   txt(x, "SEASON LOG", 640, 568, 17, "#ffcd6e");
   SORTIES.forEach((s, i) => {
     const a = 640 + (i % 5) * 124, rowY = i < 5 ? 592 : 640;
-    txt(x, `${i + 1}. ${s.name}`, a, rowY, 12, "#ffffff");
-    txt(x, st.grades[i] ? "Grade " + st.grades[i] : i === st.sortieIndex ? "just flown" : "ahead",
-      a, rowY + 17, 11.5, st.grades[i] ? "#8dff9a" : "#c8b490");
+    txtFit(x, `${i + 1}. ${s.name}`, a, rowY, 12, "#ffffff", "left", 118, 8);
+    txtFit(x, st.grades[i] ? "Grade " + st.grades[i] : i === st.sortieIndex ? "just flown" : "ahead",
+      a, rowY + 17, 11.5, st.grades[i] ? "#8dff9a" : "#c8b490", "left", 118, 8);
   });
   keycap(x, 470, 700, "ENTER", 92);
   txt(x, "next sortie", 540, 708, 22, "#123028");
@@ -366,12 +366,12 @@ export function drawTitle(x, st, t, drawWorldFn, world) {
   x.beginPath(); x.moveTo(392, 90); x.lineTo(392, 168); x.stroke();
   x.beginPath(); x.moveTo(360, 129); x.lineTo(424, 129); x.stroke();
   x.fillStyle = "#ff8a5a"; x.beginPath(); x.arc(392, 129, 11, 0, 7); x.fill();
-  txt(x, "PROPWASH", 462, 122, 72, "#fff3d6");
-  txt(x, "LAST SEASON · before the locust front", 464, 164, 21, "#ffcd6e");
+  txtFit(x, "PROPWASH", 462, 122, 72, "#fff3d6", "left", 500, 30);
+  txtFit(x, "LAST SEASON · before the locust front", 464, 164, 21, "#ffcd6e", "left", 500, 12);
   rr(x, 330, 216, 620, 64, 18, "rgba(255,246,220,.94)", "#96703c");
-  txt(x, "10 harvest sorties · 3 biplanes · 18 refits · 24 feats", 640, 243, 21, "#123028", "center");
-  txt(x, `Sortie ${st.sortieIndex + 1}: ${SORTIES[st.sortieIndex].name} — ${SORTIES[st.sortieIndex].goal}`,
-    640, 269, 18, "#0a4628", "center");
+  txtFit(x, "10 harvest sorties · 3 biplanes · 18 refits · 24 feats", 640, 243, 21, "#123028", "center", 580, 12);
+  txtFit(x, `Sortie ${st.sortieIndex + 1}: ${SORTIES[st.sortieIndex].name} — ${SORTIES[st.sortieIndex].goal}`,
+    640, 269, 18, "#0a4628", "center", 580, 11);
   MENU_ITEMS.forEach((item, i) => {
     const r = menuRect(i);
     const sel = i === st.menuIndex;
@@ -384,9 +384,9 @@ export function drawTitle(x, st, t, drawWorldFn, world) {
       x.moveTo(r.x + 22, r.y + 16 + lift); x.lineTo(r.x + 40, r.y + 26 + lift);
       x.lineTo(r.x + 22, r.y + 36 + lift); x.closePath(); x.fill();
     }
-    txt(x, item.label, r.x + 56, r.y + 34 + lift, 25, sel ? "#342412" : "#fff3d6");
-    txt(x, item.detail, r.x + r.w - 18, r.y + 33 + lift, 15,
-      sel ? "#6e5028" : "#ffcd6e", "right");
+    txtFit(x, item.label, r.x + 56, r.y + 34 + lift, 25, sel ? "#342412" : "#fff3d6", "left", 196, 14);
+    txtFit(x, item.detail, r.x + r.w - 18, r.y + 33 + lift, 15,
+      sel ? "#6e5028" : "#ffcd6e", "right", 156, 9);
   });
   drawMabelPortrait(x, 1128, 640, 1.25, "happy");
   txt(x, "Mabel · silo tower", 1128, 722, 16, "#123028", "center");
@@ -408,14 +408,14 @@ export function drawHangar(x, st, t) {
   }
   woodPanel(x, 24, 16, 700, 92);
   txt(x, "HANGAR", 52, 58, 38, "#fff3d6");
-  txt(x, "3 biplanes · 18 refits (6 slots × 3 tiers) · ← → plane · ESC back", 54, 88, 19, "#ffcd6e");
+  txtFit(x, "3 biplanes · 18 refits (6 slots × 3 tiers) · ← → plane · ESC back", 54, 88, 19, "#ffcd6e", "left", 644, 11);
   BIPLANES.forEach((p, i) => {
     const a = 40 + i * 408, sel = i === st.planeIndex;
     rr(x, a, 140, 384, 300, 18, sel ? "#fff6dc" : "rgba(255,246,220,.78)",
       sel ? "#c0392b" : "#96703c");
     drawBiplane(x, a + 192, 262 + (sel ? Math.sin(t * 3) * 5 : 0), 0.52, 0, 0, p, sel);
-    txt(x, `${p.code} ${p.name}`, a + 28, 372, 30, "#342412");
-    txt(x, p.role, a + 28, 400, 18, "#6e5028");
+    txtFit(x, `${p.code} ${p.name}`, a + 28, 372, 30, "#342412", "left", 328, 16);
+    txtFit(x, p.role, a + 28, 400, 18, "#6e5028", "left", 328, 11);
     const bars = [["SPEED", p.speed / 1.3], ["TURN", p.turn / 1.4],
                   ["TANK", p.tank / 1.6], ["HULL", p.hull / 140]];
     bars.forEach(([lab, v], j) => {
@@ -424,21 +424,21 @@ export function drawHangar(x, st, t) {
     bars.forEach(([lab, v], j) => {
       const bx = a + 28 + (j % 2) * 178, by = 412 + Math.floor(j / 2) * 0;
     });
-    txt(x, `Speed ${p.speed.toFixed(2)} · Turn ${p.turn.toFixed(2)} · Tank ${p.tank.toFixed(2)} · Hull ${p.hull}`,
-      a + 28, 428, 16, "#0a4628");
+    txtFit(x, `Speed ${p.speed.toFixed(2)} · Turn ${p.turn.toFixed(2)} · Tank ${p.tank.toFixed(2)} · Hull ${p.hull}`,
+      a + 28, 428, 16, "#0a4628", "left", 328, 10);
   });
   rr(x, 40, 472, 1200, 252, 18, "rgba(10,32,44,.96)", "#d8b25e");
   txt(x, "REFITS — every tier changes a real number in flight", 68, 510, 24, "#fff3d6");
   REFIT_SLOTS.forEach((slot, i) => {
     const a = 68 + (i % 3) * 400, b = 532 + Math.floor(i / 3) * 96;
-    txt(x, slot.slot.toUpperCase(), a, b + 20, 19, "#ffcd6e");
+    txtFit(x, slot.slot.toUpperCase(), a, b + 20, 19, "#ffcd6e", "left", 376, 11);
     slot.tiers.forEach((tier, j) => {
       const owned = st.refits[i] > j;
       rr(x, a + j * 128, b + 30, 120, 44, 10,
         owned ? "#8dff9a" : "rgba(255,255,255,.12)", "#d8b25e");
-      txt(x, tier, a + j * 128 + 60, b + 50, 13, owned ? "#145a2a" : "#c8d4dc", "center");
-      txt(x, slot.effect[j], a + j * 128 + 60, b + 68, 10.5,
-        owned ? "#145a2a" : "#8a97a2", "center");
+      txtFit(x, tier, a + j * 128 + 60, b + 50, 13, owned ? "#145a2a" : "#c8d4dc", "center", 112, 8);
+      txtFit(x, slot.effect[j], a + j * 128 + 60, b + 68, 10.5,
+        owned ? "#145a2a" : "#8a97a2", "center", 112, 7.5);
     });
   });
   txt(x, "ENTER fly this biplane · ESC menu", 640, 762, 20, "#ffcd6e", "center");
@@ -450,7 +450,7 @@ export function drawFeatsScreen(x, st) {
   x.fillStyle = sky; x.fillRect(0, 0, 1280, 800);
   woodPanel(x, 24, 16, 760, 92);
   txt(x, "VALLEY FEATS", 52, 58, 38, "#fff3d6");
-  txt(x, `${st.feats.size} / 24 unlocked · icons drawn in code, honours earned in flight`, 54, 88, 19, "#ffcd6e");
+  txtFit(x, `${st.feats.size} / 24 unlocked · icons drawn in code, honours earned in flight`, 54, 88, 19, "#ffcd6e", "left", 700, 11);
   rr(x, 24, 128, 1232, 560, 18, "rgba(10,32,44,.96)", "#d8b25e");
   FEATS.forEach((name, i) => {
     const a = 52 + (i % 4) * 300, b = 156 + Math.floor(i / 4) * 86;
@@ -458,9 +458,9 @@ export function drawFeatsScreen(x, st) {
     rr(x, a, b, 282, 72, 14, got ? "#fff6dc" : "rgba(255,255,255,.10)",
       got ? "#ffb020" : "rgba(216,178,94,.4)");
     featIcon(x, FEAT_ICONS[i], a + 40, b + 36, got);
-    txt(x, name, a + 76, b + 32, 19, got ? "#342412" : "#8a97a2");
-    txt(x, got ? "UNLOCKED" : "still ahead of you", a + 76, b + 56, 15,
-      got ? "#268034" : "#5a6a72");
+    txtFit(x, name, a + 76, b + 32, 19, got ? "#342412" : "#8a97a2", "left", 196, 11);
+    txtFit(x, got ? "UNLOCKED" : "still ahead of you", a + 76, b + 56, 15,
+      got ? "#268034" : "#5a6a72", "left", 196, 10);
   });
   txt(x, "ESC menu", 640, 742, 20, "#123028", "center");
 }
@@ -481,8 +481,8 @@ export function drawSettings(x, st) {
     const sel = i === st.settingIndex;
     rr(x, 390, 260 + i * 92, 500, 72, 16,
       sel ? "#fff6dc" : "rgba(10,32,44,.9)", sel ? "#c0392b" : "#d8b25e");
-    txt(x, lab, 430, 306 + i * 92, 27, sel ? "#342412" : "#fff3d6");
-    txt(x, "‹ " + val + " ›", 850, 306 + i * 92, 27, sel ? "#c0392b" : "#ffcd6e", "right");
+    txtFit(x, lab, 430, 306 + i * 92, 27, sel ? "#342412" : "#fff3d6", "left", 260, 15);
+    txtFit(x, "‹ " + val + " ›", 850, 306 + i * 92, 27, sel ? "#c0392b" : "#ffcd6e", "right", 150, 15);
   });
   txt(x, "Settings apply at once and stay for the season.", 640, 580, 19, "#123028", "center");
 }

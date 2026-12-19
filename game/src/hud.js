@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW, VALLEY } from "./world.js?v=11";
+import { VIEW, VALLEY } from "./world.js?v=12";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -10,6 +10,21 @@ export function rr(x, a, b, w, h, r, fill, stroke) {
 export function txt(x, s, a, b, size, col, align = "left", weight = 700) {
   x.font = `${weight} ${size}px Fredoka, Arial, sans-serif`;
   x.fillStyle = col; x.textAlign = align; x.fillText(s, a, b); x.textAlign = "left";
+}
+// Measured text width at a size (real font metrics, not char-count guesses).
+export function textW(x, s, size, weight = 700) {
+  x.font = `${weight} ${size}px Fredoka, Arial, sans-serif`;
+  return x.measureText(s).width;
+}
+// Largest size <= size at which s fits maxW (floor minSize).
+export function fitSize(x, s, size, maxW, minSize = 10) {
+  let sz = size;
+  while (sz > minSize && textW(x, s, sz) > maxW) sz -= 0.5;
+  return sz;
+}
+// txt() that shrinks to fit maxW instead of spilling out of its box.
+export function txtFit(x, s, a, b, size, col, align, maxW, minSize = 10) {
+  txt(x, s, a, b, fitSize(x, s, size, maxW, minSize), col, align);
 }
 export function woodPanel(x, a, b, w, h) {
   const g = x.createLinearGradient(a, b, a, b + h);
@@ -34,14 +49,14 @@ export function keycap(x, cx, cy, label, w = 46) {
   const g = x.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
   g.addColorStop(0, "#fff6dc"); g.addColorStop(1, "#e8d5a8");
   rr(x, cx - w / 2, cy - h / 2, w, h - 4, 9, g, "#96703c");
-  txt(x, label, cx, cy + 7, label.length > 3 ? 15 : 19, "#342412", "center");
+  txtFit(x, label, cx, cy + 7, label.length > 3 ? 15 : 19, "#342412", "center", w - 10, 9);
 }
 
 // Full control guide: shown at sortie start, reopened with H or ?.
 export function drawControlGuide(x, title) {
   rr(x, 120, 64, 1040, 628, 24, "rgba(10,32,44,.97)", "#d8b25e");
-  txt(x, title, 640, 122, 36, "#fff3d6", "center");
-  txt(x, "Fly the valley. Spray upwind. Land before the locusts do.", 640, 156, 20, "#ffcd6e", "center");
+  txtFit(x, title, 640, 122, 36, "#fff3d6", "center", 960, 18);
+  txtFit(x, "Fly the valley. Spray upwind. Land before the locusts do.", 640, 156, 20, "#ffcd6e", "center", 960, 12);
   const rows = [
     [["W", "A", "S", "D"], "or arrow keys - pitch and bank"],
     [["MOUSE"], "steer by pointing - plane follows"],
@@ -60,16 +75,9 @@ export function drawControlGuide(x, title) {
       keycap(x, kx + w / 2, y, k, w);
       kx += w + 10;
     }
-    // Auto-fit: shrink the label until it fits inside the panel padding.
-    let size = 23;
-    x.font = `700 ${size}px Fredoka, Arial, sans-serif`;
-    while (x.measureText(label).width > 500 && size > 14) {
-      size -= 1;
-      x.font = `700 ${size}px Fredoka, Arial, sans-serif`;
-    }
-    txt(x, label, 620, y + 8, size, "#ffffff");
+    txtFit(x, label, 620, y + 8, 23, "#ffffff", "left", 500, 14);
   });
-  txt(x, "Press ENTER or click to fly", 640, 664, 24, "#8dff9a", "center");
+  txtFit(x, "Press ENTER or click to fly", 640, 664, 24, "#8dff9a", "center", 960, 14);
 }
 
 export function drawTopHud(x, st) {
@@ -82,8 +90,8 @@ export function drawTopHud(x, st) {
   x.beginPath(); x.moveTo(60, 34); x.lineTo(60, 78); x.stroke();
   x.beginPath(); x.moveTo(42, 56); x.lineTo(78, 56); x.stroke();
   x.fillStyle = "#ff8a5a"; x.beginPath(); x.arc(60, 56, 7, 0, 7); x.fill();
-  txt(x, "PROPWASH", 100, 54, 34, "#fff3d6");
-  txt(x, "LAST SEASON · VALLEY 7", 102, 80, 15, "#ffcd6e");
+  txtFit(x, "PROPWASH", 100, 54, 34, "#fff3d6", "left", 258, 18);
+  txtFit(x, "LAST SEASON · VALLEY 7", 102, 80, 15, "#ffcd6e", "left", 256, 10);
   // wind instrument card: one wood/brass panel, drift is the hero number
   woodPanel(x, 424, 12, 432, 124);
   const cx = 492, cy = 74;
@@ -135,19 +143,19 @@ export function drawTopHud(x, st) {
   // right side of the card: DRIFT hero, wind, heading + flaps pills
   const rx = 562;
   txt(x, "DRIFT", rx, 44, 15, "#ffcd6e");
-  txt(x, `+${st.driftM} M`, rx, 84, 42, "#8dff9a");
+  txtFit(x, `+${st.driftM} M`, rx, 84, 42, "#8dff9a", "left", 150, 20);
   // bold aim-upwind arrow: spray drifts right, so aim left
   x.strokeStyle = "#8dff9a"; x.fillStyle = "#8dff9a"; x.lineWidth = 7; x.lineCap = "round";
   x.beginPath(); x.moveTo(806, 70); x.lineTo(742, 70); x.stroke();
   x.beginPath();
   x.moveTo(726, 70); x.lineTo(748, 56); x.lineTo(748, 84);
   x.closePath(); x.fill();
-  txt(x, "AIM UPWIND", 838, 48, 16, "#8dff9a", "right");
-  txt(x, `WIND 250° ${st.windKt}KT`, rx, 108, 16, "#bfe9f7");
+  txtFit(x, "AIM UPWIND", 838, 48, 16, "#8dff9a", "right", 150, 10);
+  txtFit(x, `WIND 250° ${st.windKt}KT`, rx, 108, 16, "#bfe9f7", "left", 132, 10);
   // heading pill (brass on dark, same material as the dial)
   rr(x, 700, 92, 62, 30, 15, "rgba(8,24,38,.92)", "#d8b25e");
   txt(x, "HDG", 731, 104, 11, "#ffcd6e", "center");
-  txt(x, Math.round(st.heading) + "°", 731, 119, 17, "#ffffff", "center");
+  txtFit(x, Math.round(st.heading) + "°", 731, 119, 17, "#ffffff", "center", 54, 10);
   // flaps pill: lit amber when down, dim when up
   rr(x, 770, 92, 68, 30, 15, st.flaps ? "#ffb020" : "rgba(8,24,38,.92)",
     st.flaps ? "#fff3d6" : "#8a97a2");
@@ -257,27 +265,27 @@ export function drawMinimap(x, st, world) {
   x.restore();
   const eta = Math.max(0, st.locustEta);
   rr(x, mx - 82, my + 66, 164, 44, 13, "#5c180e", "#ff9a6e");
-  txt(x, `LOCUST ${Math.floor(eta / 60)}:${String(Math.floor(eta % 60)).padStart(2, "0")}`,
-    mx, my + 95, 21, "#ffc88c", "center");
+  txtFit(x, `LOCUST ${Math.floor(eta / 60)}:${String(Math.floor(eta % 60)).padStart(2, "0")}`,
+    mx, my + 95, 21, "#ffc88c", "center", 148, 12);
   rr(x, mx - 52, my + 116, 104, 28, 14, "rgba(10,32,44,.9)", "#d8b25e");
   txt(x, "M = MAP", mx, my + 135, 14, "#ffcd6e", "center");
 }
 
 export function drawQuestPanel(x, st) {
   rr(x, 18, 196, 300, 44, 12, "rgba(36,26,8,.9)", "#ffcd6e");
-  txt(x, "LOCUST FRONT →", 36, 225, 20, "#ffcd6e");
+  txtFit(x, "LOCUST FRONT →", 36, 225, 20, "#ffcd6e", "left", 264, 12);
   const g = x.createLinearGradient(18, 252, 18, 452);
   g.addColorStop(0, "#fff6dc"); g.addColorStop(1, "#ecd9ae");
   rr(x, 18, 252, 300, 212, 14, g, "#96703c");
   rr(x, 128, 238, 80, 28, 10, "#d8b25e", "#785828");
   txt(x, `SORTIE ${st.sortieIndex + 1} / 10`, 38, 286, 16, "#965a1e");
-  txt(x, st.sortie.name.toUpperCase(), 38, 318, 27, "#342412");
+  txtFit(x, st.sortie.name.toUpperCase(), 38, 318, 27, "#342412", "left", 262, 14);
   x.strokeStyle = "#c9973f"; x.lineWidth = 3;
   x.beginPath(); x.moveTo(38, 330); x.lineTo(298, 330); x.stroke();
   st.checklist.forEach((item, i) => {
     const y = 360 + i * 31;
     txt(x, item.done ? "✓" : "○", 38, y, 21, item.done ? "#268034" : "#6e5028");
-    txt(x, item.label, 70, y, 19, item.done ? "#268034" : "#342412");
+    txtFit(x, item.label, 70, y, 19, item.done ? "#268034" : "#342412", "left", 230, 11);
   });
 }
 
@@ -285,15 +293,15 @@ export function drawDecisionCard(x, st) {
   if (!st.decision) return;
   woodPanel(x, 962, 252, 300, 200);
   txt(x, "⚠ DECISION", 984, 284, 16, "#ffb48c");
-  txt(x, st.decision.title, 984, 314, 25, "#ffffff");
+  txtFit(x, st.decision.title, 984, 314, 25, "#ffffff", "left", 256, 13);
   st.decision.options.forEach((o, i) => {
     const y = 328 + i * 60;
     rr(x, 984, y, 256, 52, 12, "#f7e7c4", "#d8b25e");
     x.fillStyle = o.color;
     x.beginPath(); x.arc(1014, y + 26, 19, 0, 7); x.fill();
     txt(x, String(i + 1), 1014, y + 34, 22, "#ffffff", "center");
-    txt(x, o.label, 1044, y + 24, 21, "#342412");
-    txt(x, o.detail, 1044, y + 45, 15, "#6e5028");
+    txtFit(x, o.label, 1044, y + 24, 21, "#342412", "left", 184, 12);
+    txtFit(x, o.detail, 1044, y + 45, 15, "#6e5028", "left", 184, 9);
   });
 }
 
@@ -336,7 +344,7 @@ export function drawRadio(x, st) {
   x.strokeStyle = "#26313a"; x.lineWidth = 6;
   x.beginPath(); x.arc(72, 590, 42, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
   x.fillStyle = "#26313a"; x.fillRect(26, 584, 12, 22);
-  txt(x, "MABEL · SILO TOWER", 124, 568, 15, "#ffcd6e");
+  txtFit(x, "MABEL · SILO TOWER", 124, 568, 15, "#ffcd6e", "left", 180, 10);
   wrapText(x, "“" + st.radio + "”", 124, 594, 178, 19, "#ffffff");
 }
 
@@ -355,15 +363,22 @@ function wrapText(x, s, a, b, maxW, size, col) {
 
 export function drawBanner(x, st) {
   if (st.t - st.bannerAt > 2.6) return;
-  const g = x.createLinearGradient(0, 648, 0, 700);
+  // Ribbon grows with the measured text (generous padding past the notches);
+  // very long banners shrink the font instead. Always inside the frame.
+  const size = fitSize(x, st.banner, 29, 1060, 16);
+  const half = Math.min(600, Math.max(200, textW(x, st.banner, size) / 2 + 64));
+  const cx = 640, top = 650, bot = 698, mid = (top + bot) / 2, notch = 24;
+  const g = x.createLinearGradient(0, top - 2, 0, bot + 2);
   g.addColorStop(0, st.bannerBad ? "#b03a2a" : "#2c8a4a");
   g.addColorStop(1, st.bannerBad ? "#6e1c10" : "#145a2a");
   x.fillStyle = g;
   x.beginPath();
-  x.moveTo(440, 650); x.lineTo(840, 650); x.lineTo(816, 674); x.lineTo(840, 698);
-  x.lineTo(440, 698); x.lineTo(464, 674); x.closePath(); x.fill();
+  x.moveTo(cx - half, top); x.lineTo(cx + half, top);
+  x.lineTo(cx + half - notch, mid); x.lineTo(cx + half, bot);
+  x.lineTo(cx - half, bot); x.lineTo(cx - half + notch, mid);
+  x.closePath(); x.fill();
   x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 3; x.stroke();
-  txt(x, st.banner, 640, 686, 29, "#ffffff", "center");
+  txt(x, st.banner, cx, 686, size, "#ffffff", "center");
 }
 
 export function drawDashboard(x, st) {
@@ -383,8 +398,8 @@ export function drawDashboard(x, st) {
   txt(x, "THROTTLE", 820, 744, 14, "#ffcd6e");
   rr(x, 820, 751, 104, 12, 6, "rgba(255,255,255,.18)", "#d8b25e");
   rr(x, 820, 751, 104 * st.throttle, 12, 6, "#8dff9a");
-  txt(x, st.spraying ? st.sortie.verb + " ON" : st.sortie.verb + " OFF", 820, 784, 15,
-    st.spraying ? "#8dff9a" : "#c8b490");
+  txtFit(x, st.spraying ? st.sortie.verb + " ON" : st.sortie.verb + " OFF", 820, 784, 15,
+    st.spraying ? "#8dff9a" : "#c8b490", "left", 108, 9);
   // fuel / tank / hull
   rr(x, 952, 724, 310, 66, 14, "rgba(8,24,38,.92)", "#d8b25e");
   [["FUEL", st.fuel, "#8dff9a"], ["TANK", st.tank, "#ff8a5a"], ["HULL", st.hull, "#ffd76e"]]
@@ -400,9 +415,9 @@ export function drawDashboard(x, st) {
 function gaugeCard(x, cx, label, val, unit, frac, valCol) {
   rr(x, cx - 92, 724, 184, 66, 14, "rgba(8,24,38,.92)", "#d8b25e");
   txt(x, label, cx - 78, 744, 14, "#ffcd6e");
-  txt(x, String(val), cx - 78, 780, 33, valCol);
-  x.font = "700 33px Fredoka, Arial, sans-serif";
-  txt(x, unit, cx - 78 + x.measureText(String(val)).width + 7, 780, 15, "#ffcd6e");
+  const vs = fitSize(x, String(val), 33, 92, 16);
+  txt(x, String(val), cx - 78, 780, vs, valCol);
+  txt(x, unit, cx - 78 + textW(x, String(val), vs) + 7, 780, 15, "#ffcd6e");
   const ax = cx + 54, ay = 757;
   for (let a = -210; a <= 30; a += 40) {
     const r = a * Math.PI / 180;

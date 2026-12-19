@@ -13,7 +13,9 @@ body {
   background: radial-gradient(1200px 700px at 50% 30%, #2a5674, #0a1826);
   font-family: "Fredoka", Arial, sans-serif;
 }
-#stage { width: min(98vw, 1280px); }
+/* Fit BOTH dimensions: on a short window the frame shrinks instead of
+   centring-overflow clipping its top (Hangar title) off-screen. */
+#stage { width: min(98vw, 1280px, calc((100dvh - 58px) * 1.6)); }
 #game {
   width: 100%;
   aspect-ratio: 1280 / 800;
