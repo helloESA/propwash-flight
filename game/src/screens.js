@@ -1,7 +1,7 @@
 // Season map (scale proof), cockpit view, debrief with 24 feats.
-import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js";
-import { rr, txt, woodPanel, keycap } from "./hud.js";
-import { drawBiplane } from "./plane.js";
+import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=3";
+import { rr, txt, woodPanel, keycap } from "./hud.js?v=3";
+import { drawBiplane } from "./plane.js?v=3";
 
 export function drawSeasonMap(x, st, t) {
   // valley from above: patchwork, river, locust shadow in the west
