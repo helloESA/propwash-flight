@@ -1,14 +1,15 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=13";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=13";
-import { drawBiplane } from "./plane.js?v=13";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=14";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=14";
+import { drawBiplane } from "./plane.js?v=14";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
   drawBanner, drawDashboard, drawControlGuide, rr, txt, txtFit, textW,
-} from "./hud.js?v=13";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=13";
+} from "./hud.js?v=14";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=14";
+import { nextDecision, tankDecision, windDecision, hiveDecision, fuelDecision, landingDecision } from "./decisions.js?v=14";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
@@ -38,6 +39,9 @@ function resetSortie(shotMode) {
     combo: 0, bestCombo: 0, score: 0, cleanRows: 0, driftBonus: 0,
     hiveHits: 0, spraying: false, sprayTime: 0, parts: [], trail: [],
     worldX: 0, worldY: 0, locustEta: 234, decision: null, decisionAt: 0,
+    bonusPts: 0, decisionsShown: new Set(), lastDecisionGate: -1,
+    goArounds: 0, divert: false, baseWind: sortie.wind,
+    mod: { narrow: 0, narrowBonus: 0, shield: 0, hiveGuard: 0 },
     radio: RADIO_LINES.start, mood: "calm", banner: "", bannerAt: -9, bannerBad: false,
     papi: 2, centreErr: 4, gradePreview: "A", landed: false, crashed: false,
     phase: "work", // work | land
@@ -53,19 +57,13 @@ function resetSortie(shotMode) {
     // mid-sortie moment for the cover: gate ahead, plume drifting,
     // checklist partly ticked, tank bingo decision on screen
     Object.assign(st, {
-      gate: 6, gateZ: 0.42, gateLane: sortie.route[5][0], gateAlt: sortie.route[5][1], combo: 8, bestCombo: 8,
+      gate: 6, gatesDone: 5, gateZ: 0.42, gateLane: sortie.route[5][0], gateAlt: sortie.route[5][1], combo: 8, bestCombo: 8,
       score: 6450, tank: 18, fuel: 62, hull: 84, centreGates: 4,
       cleanRows: 5, driftBonus: 3, spraying: true,
       banner: "CLEAN SWATH ×8  +600", bannerAt: 0,
       radio: RADIO_LINES.drift, mood: "worried",
-      decision: {
-        title: "TANK BINGO 18%",
-        options: [
-          { label: "REFILL", detail: "strip 0.6 NM · safe", color: "#268034" },
-          { label: "PUSH ON", detail: "rows 6-8 · +900 pts", color: "#c0392b" },
-        ],
-      },
     });
+    st.decision = tankDecision(st);
     st.checklist[0].done = true;
     st.checklist[1] = { label: `Centre gates 4/${sortie.gates}`, done: true };
     st.checklist[2].label = "Rows 6-8 · clean ×8";
@@ -76,7 +74,7 @@ function resetSortie(shotMode) {
       grade: "S", cleanPct: 94, centreGates: 7, driftBonus: 5,
       hiveHits: 0, fuel: 41, tank: 12, hull: 92, landingGrade: "Greaser",
       score: 9820,
-      pts: { swath: 4200, gates: 2100, drift: 1250, hive: 0, fuel: 530, hull: 460, landing: 1280 },
+      pts: { swath: 4200, gates: 2100, drift: 1250, hive: 0, fuel: 530, hull: 460, landing: 1280, bonus: 782 },
       radio: "That is how a valley gets saved, kid.",
     });
     st.feats = new Set([0, 1, 2, 4, 5, 6, 7, 9, 10, 13, 15, 17, 18, 20, 21, 22]);
@@ -117,9 +115,10 @@ function finishSortie(crashed) {
     fuel: Math.round(st.fuel * 8 + st.tank * 6),
     hull: Math.round(st.hull * 5),
     landing: crashed ? 0 : st.landingGrade === "Greaser" ? 1280 : 700,
+    bonus: st.bonusPts,
   };
   st.score = Math.max(0, st.pts.swath + st.pts.gates + st.pts.drift
-    - st.pts.hive + st.pts.fuel + st.pts.hull + st.pts.landing);
+    - st.pts.hive + st.pts.fuel + st.pts.hull + st.pts.landing + st.pts.bonus);
   st.grade = crashed ? "F" : st.score > 9000 ? "S" : st.score > 7200 ? "A"
     : st.score > 5200 ? "B" : st.score > 3200 ? "C" : "D";
   st.grades[st.sortieIndex] = st.grade;
@@ -171,6 +170,9 @@ function step(dt) {
     st.alt = clamp(st.alt + st.vs * dt / 9, 40, 920);
   }
   if (sortie.low && st.alt > 260) st.alt = Math.max(240, st.alt - dt * 30);
+  // --- wind gusts: drift breathes, decision cards price today's wind ---
+  st.windKt = Math.max(2, st.baseWind + Math.sin(st.t * 0.11 + st.sortieIndex * 1.7) * 2.2);
+  st.driftM = Math.round(st.windKt * 1.5);
   // --- fuel, tank, locust clock ---
   st.fuel = Math.max(0, st.fuel - dt * (0.16 + st.throttle * 0.22));
   st.locustEta = Math.max(0, st.locustEta - dt);
@@ -204,9 +206,14 @@ function step(dt) {
       if (st.hull <= 0) { st.crashed = true; finishSortie(true); return; }
     }
     if (e.kind === "hiveNear" && st.spraying) {
-      st.hiveHits++;
-      banner("SPRAY ON THE HIVES -400", true);
-      say(RADIO_LINES.hive);
+      if (st.mod.hiveGuard > 0) {
+        st.mod.hiveGuard--;
+        banner("HIVES SPARED - GUARD HELD");
+      } else {
+        st.hiveHits++;
+        banner("SPRAY ON THE HIVES -400", true);
+        say(RADIO_LINES.hive);
+      }
     }
   }
   // birds near the plane can strike
@@ -230,12 +237,21 @@ function step(dt) {
       if (centre && (st.spraying || st.tank <= 0)) {
         st.centreGates++; st.cleanRows++;
         st.combo++; st.bestCombo = Math.max(st.bestCombo, st.combo);
-        const pts = 75 * st.combo;
+        let pts = 75 * st.combo;
+        if (st.mod.narrow > 0) {
+          st.mod.narrow--;
+          pts += st.mod.narrowBonus;
+          st.bonusPts += st.mod.narrowBonus;
+        }
         st.score += pts;
         banner(`CLEAN SWATH ×${st.combo}  +${pts}`);
         say(st.combo >= 4 ? RADIO_LINES.clean : RADIO_LINES.gate);
         if (aimedUpwind) { st.driftBonus++; }
         if (st.combo === 1) unlockFeat(0);
+      } else if (st.mod.shield > 0 && st.combo > 0) {
+        st.mod.shield--;
+        banner(`MISS FORGIVEN - COMBO ×${st.combo} HELD (${st.mod.shield} LEFT)`);
+        say(RADIO_LINES.drift);
       } else {
         if (st.combo >= 4) banner("SWATH BROKEN - COMBO LOST", true);
         else banner(laneErr < 0.22 && altErr >= 75 ? "RING HIGH/LOW - MATCH ITS HEIGHT"
@@ -258,34 +274,31 @@ function step(dt) {
         st.phase = "land";
         banner("ROWS DONE - LAND RWY 27");
         say(RADIO_LINES.land);
-        st.decision = {
-          title: "ON FINAL RWY 27",
-          options: [
-            { label: "LAND", detail: "sink + centreline graded", color: "#268034" },
-            { label: "GO AROUND", detail: "one more circuit, fuel burns", color: "#c0392b" },
-          ],
-        };
+        st.centreErr = Math.round(Math.abs(st.lane) * 26);
+        st.decision = landingDecision(st);
+        st.decisionsShown.add("landing");
+        st.lastDecisionGate = st.gatesDone;
       }
     }
   }
-  // --- tank bingo decision, once per sortie ---
-  if (!st.decision && st.phase === "work" && st.tank < 20 && st.tank > 0 && !st.bingoShown) {
-    st.bingoShown = true;
-    say(RADIO_LINES.bingo);
-    st.decision = {
-      title: "TANK BINGO " + Math.round(st.tank) + "%",
-      options: [
-        { label: "REFILL", detail: "strip 0.6 NM · safe, +time", color: "#268034" },
-        { label: "PUSH ON", detail: "finish rows · +900 pts", color: "#c0392b" },
-      ],
-    };
+  // --- dynamic decision: whichever card live conditions call for ---
+  const card = nextDecision(st);
+  if (card) {
+    st.decision = card;
+    st.decisionsShown.add(card.kind);
+    st.lastDecisionGate = st.gatesDone;
+    say(card.kind === "tank" ? RADIO_LINES.bingo
+      : card.kind === "hive" ? RADIO_LINES.hive : RADIO_LINES.drift,
+      card.kind === "tank" || card.kind === "fuel" ? "worried" : "calm");
+    beep(880);
   }
   // --- landing phase: descend to the strip, grade the touchdown ---
   if (st.phase === "land") {
     st.papi = st.alt > 420 ? 1 : st.alt > 300 ? 2 : st.alt > 190 ? 3 : 4;
     st.centreErr = Math.round(Math.abs(st.lane) * 26);
-    st.gradePreview = st.centreErr < 6 && st.speed < 86 ? "Greaser"
-      : st.centreErr < 14 ? "Firm" : "Rough";
+    const errLimit = st.divert ? 1.8 : 1;
+    st.gradePreview = st.centreErr < 6 * errLimit && st.speed < 86 + (st.divert ? 8 : 0) ? "Greaser"
+      : st.centreErr < 14 * errLimit ? "Firm" : "Rough";
     if (st.alt <= 46) {
       st.landingGrade = st.gradePreview;
       st.checklist[3].done = true;
@@ -301,34 +314,33 @@ function step(dt) {
 
 function chooseDecision(i) {
   if (!st.decision) return;
-  const label = st.decision.options[i].label;
+  const e = st.decision.options[i].effect || {};
   st.decision = null;
-  if (label === "REFILL") {
-    st.tank = 100 * st.plane.tank;
-    st.locustEta = Math.max(20, st.locustEta - 18);
-    banner("REFILLED - BACK TO THE ROWS");
-    say(RADIO_LINES.refill);
-    unlockFeat(6);
-  } else if (label === "PUSH ON") {
-    st.score += 900;
-    banner("PUSH ON +900 - MAKE IT COUNT");
-    say(RADIO_LINES.push);
-    unlockFeat(7);
-  } else if (label === "GO AROUND") {
-    st.fuel = Math.max(0, st.fuel - 9);
+  // Apply exactly the numbers the card printed.
+  if (e.score) { st.score += e.score; st.bonusPts += e.score; }
+  if (e.tankSet !== undefined) st.tank = e.tankSet;
+  if (e.fuel) st.fuel = Math.max(0, Math.min(100, st.fuel + e.fuel));
+  if (e.eta) st.locustEta = Math.max(15, st.locustEta + e.eta);
+  if (e.comboSet !== undefined) st.combo = e.comboSet;
+  if (e.narrow) { st.mod.narrow = e.narrow; st.mod.narrowBonus = e.narrowBonus; }
+  if (e.shield) st.mod.shield += e.shield;
+  if (e.hiveGuard) st.mod.hiveGuard += e.hiveGuard;
+  if (e.divert) st.divert = true;
+  if (e.feat !== undefined) unlockFeat(e.feat);
+  if (e.goAround) {
+    st.goArounds++;
     st.alt = 420;
-    banner("GO AROUND - CIRCUIT AGAIN", true);
-    st.decision = {
-      title: "ON FINAL RWY 27",
-      options: [
-        { label: "LAND", detail: "sink + centreline graded", color: "#268034" },
-        { label: "GO AROUND", detail: "fuel is burning", color: "#c0392b" },
-      ],
-    };
-  } else if (label === "LAND") {
-    banner("COMMITTED - GREASE IT IN");
-    say(RADIO_LINES.land);
+    st.lane *= 0.3;
+    st.throttle = 0.55;
+    st.centreErr = Math.round(Math.abs(st.lane) * 26);
+    st.gradePreview = st.centreErr < 6 && st.speed < 86 ? "Greaser"
+      : st.centreErr < 14 ? "Firm" : "Rough";
+    // Rebuilt from the new state: fuel, centre err and circuit moved.
+    st.decision = landingDecision(st);
   }
+  if (e.banner) banner(e.banner, !!e.bannerBad);
+  if (e.radio) say(RADIO_LINES[e.radio]);
+  beep(760);
 }
 
 function drawFly() {
@@ -570,8 +582,36 @@ addEventListener("pointerup", () => { mouseDown = false; });
 // Screenshot staging: ?shot=cover|map|cockpit|debrief renders a real
 // mid-game state of the game's own code for the entry screenshots.
 const shot = new URLSearchParams(location.search).get("shot");
+const SHOT_SORTIE = { "decision-tank": 8, "decision-wind": 5, "decision-hive": 3,
+  "decision-fuel": 8, "decision-land": 5 };
+if (shot in SHOT_SORTIE) st.sortieIndex = SHOT_SORTIE[shot];
 resetSortie(shot);
-if (shot === "cover") { st.screen = "fly"; st.camera = "chase"; st.shotFreeze = true; }
+if (shot && shot.startsWith("decision-")) {
+  const kind = shot.slice(9);
+  const states = {
+    tank: { gate: 7, gatesDone: 6, combo: 5, tank: 14, fuel: 48, hull: 76,
+      lane: 0.6, locustEta: 150, score: 5210, spraying: true },
+    wind: { gate: 4, gatesDone: 3, combo: 6, tank: 55, fuel: 70, hull: 88,
+      lane: -0.3, locustEta: 190, score: 3980, windKt: 17, driftM: 26 },
+    hive: { gate: 5, gatesDone: 4, combo: 4, tank: 38, fuel: 66, hull: 91,
+      lane: 0.2, locustEta: 120, score: 4420, windKt: 12, driftM: 18, spraying: true },
+    fuel: { gate: 8, gatesDone: 7, combo: 3, tank: 44, fuel: 24, hull: 82,
+      lane: -0.5, locustEta: 96, score: 6100 },
+    land: { phase: "land", gate: 9, gatesDone: 8, combo: 0, tank: 20, fuel: 22,
+      hull: 84, lane: 0.5, alt: 260, speed: 88, locustEta: 74, score: 7300,
+      windKt: 17, driftM: 26, centreErr: 13, gradePreview: "Firm", goArounds: 1 },
+  };
+  Object.assign(st, states[kind]);
+  st.gateLane = st.sortie.route[Math.min(st.gate, st.sortie.gates) - 1][0];
+  st.gateAlt = st.sortie.route[Math.min(st.gate, st.sortie.gates) - 1][1];
+  st.gateZ = 0.5;
+  st.decision = { tank: tankDecision, wind: windDecision, hive: hiveDecision,
+    fuel: fuelDecision, land: landingDecision }[kind](st);
+  st.screen = "fly"; st.camera = "chase"; st.shotFreeze = true;
+  for (let i = 0; i < 50; i++) spawnSpray(true);
+}
+if (shot && shot.startsWith("decision-")) { /* staged above */ }
+else if (shot === "cover") { st.screen = "fly"; st.camera = "chase"; st.shotFreeze = true; }
 else if (shot === "cockpit") { st.screen = "fly"; st.camera = "cockpit"; st.shotFreeze = true; }
 else if (shot === "debrief") { st.screen = "debrief"; }
 else if (shot === "map") { st.screen = "map"; }

@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW, VALLEY } from "./world.js?v=13";
+import { VIEW, VALLEY } from "./world.js?v=14";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -65,7 +65,7 @@ export function drawControlGuide(x, title) {
     [["F"], "flaps - slow orchard flight"],
     [["C"], "camera: chase / cockpit view"],
     [["M"], "season map · P pause · H guide"],
-    [["1", "2"], "choose: REFILL / PUSH ON"],
+    [["1", "2"], "choose on a decision card"],
   ];
   rows.forEach(([keys, label], i) => {
     const y = 212 + i * 52;
@@ -140,7 +140,7 @@ export function drawTopHud(x, st) {
   x.beginPath();
   x.moveTo(734, 58); x.lineTo(754, 46); x.lineTo(754, 70);
   x.closePath(); x.fill();
-  txtFit(x, `WIND 250° ${st.windKt}KT`, rx, 98, 14, "#bfe9f7", "left", 118, 10);
+  txtFit(x, `WIND 250° ${Math.round(st.windKt)}KT`, rx, 98, 14, "#bfe9f7", "left", 118, 10);
   rr(x, 688, 82, 58, 24, 12, "rgba(8,24,38,.92)", "#d8b25e");
   txtFit(x, "HDG " + Math.round(st.heading) + "°", 717, 99, 14, "#ffffff", "center", 52, 10);
   rr(x, 752, 82, 60, 24, 12, st.flaps ? "#ffb020" : "rgba(8,24,38,.92)",
@@ -278,17 +278,44 @@ export function drawQuestPanel(x, st) {
 
 export function drawDecisionCard(x, st) {
   if (!st.decision) return;
-  woodPanel(x, 998, 178, 264, 168);
-  txt(x, "⚠ DECISION", 1018, 206, 14, "#ffb48c");
-  txtFit(x, st.decision.title, 1018, 232, 23, "#ffffff", "left", 226, 12);
-  st.decision.options.forEach((o, i) => {
-    const y = 244 + i * 52;
-    rr(x, 1018, y, 226, 46, 12, "#f7e7c4", "#d8b25e");
+  // Card sizes itself to its content: measured title/sub/labels/lines,
+  // generous padding, right-aligned under the minimap so the ring and
+  // plane at centre frame stay clear. Consequences are one line each,
+  // coloured by tone (gain green, cost red, context brown).
+  const d = st.decision;
+  const tones = { good: "#1d6e34", bad: "#b03a2a", mid: "#6e5028" };
+  const PAD = 18, KEYW = 52;
+  let contentW = Math.max(textW(x, d.title, 24), textW(x, d.sub || "", 14.5),
+    textW(x, "⚠ DECISION · PRESS 1 OR 2", 13));
+  for (const o of d.options) {
+    contentW = Math.max(contentW, KEYW + textW(x, o.label, 20));
+    for (const ln of o.lines) contentW = Math.max(contentW, KEYW + textW(x, ln.t, 15));
+  }
+  const W = Math.max(308, Math.min(380, Math.ceil(contentW) + PAD * 2));
+  const optH = o => 34 + o.lines.length * 21 + 10;
+  const H = 92 + d.options.reduce((s, o) => s + optH(o) + 10, 0);
+  const X = 1262 - W, Y = 168;
+  x.fillStyle = "rgba(20,12,4,.35)";
+  x.beginPath(); x.roundRect(X + 5, Y + 7, W, H, 16); x.fill();
+  woodPanel(x, X, Y, W, H);
+  txt(x, "⚠ DECISION · PRESS 1 OR 2", X + PAD, Y + 26, 13, "#ffb48c");
+  txtFit(x, d.title, X + PAD, Y + 54, 24, "#ffffff", "left", W - PAD * 2, 13);
+  if (d.sub) txtFit(x, d.sub, X + PAD, Y + 72, 14.5, "#ffcd6e", "left", W - PAD * 2, 10);
+  let y = Y + 84;
+  d.options.forEach((o, i) => {
+    const h = optH(o);
+    rr(x, X + PAD, y, W - PAD * 2, h, 12, "#f7e7c4", "#d8b25e");
     x.fillStyle = o.color;
-    x.beginPath(); x.arc(1044, y + 23, 16, 0, 7); x.fill();
-    txt(x, String(i + 1), 1044, y + 30, 19, "#ffffff", "center");
-    txtFit(x, o.label, 1070, y + 21, 19, "#342412", "left", 162, 11);
-    txtFit(x, o.detail, 1070, y + 39, 13.5, "#6e5028", "left", 162, 9);
+    x.beginPath(); x.roundRect(X + PAD, y, 7, h, 3); x.fill();
+    x.beginPath(); x.arc(X + PAD + 30, y + 24, 16, 0, 7); x.fill();
+    txt(x, String(i + 1), X + PAD + 30, y + 31, 19, "#ffffff", "center");
+    txtFit(x, o.label, X + PAD + KEYW, y + 30, 20, "#342412", "left",
+      W - PAD * 2 - KEYW - 10, 12);
+    o.lines.forEach((ln, j) => {
+      txtFit(x, ln.t, X + PAD + KEYW, y + 54 + j * 21, 15, tones[ln.tone] || tones.mid,
+        "left", W - PAD * 2 - KEYW - 10, 10);
+    });
+    y += h + 10;
   });
 }
 

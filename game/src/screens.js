@@ -1,8 +1,8 @@
 // Season map (scale proof), cockpit view, debrief with 24 feats.
-import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=13";
-import { rr, txt, txtFit, woodPanel, keycap } from "./hud.js?v=13";
-import { drawBiplane } from "./plane.js?v=13";
-import { VALLEY } from "./world.js?v=13";
+import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=14";
+import { rr, txt, txtFit, woodPanel, keycap } from "./hud.js?v=14";
+import { drawBiplane } from "./plane.js?v=14";
+import { VALLEY } from "./world.js?v=14";
 
 export function drawSeasonMap(x, st, t) {
   // valley from above: patchwork, river, locust shadow in the west
@@ -202,8 +202,8 @@ export function drawCockpit(x, st, t) {
     x.strokeStyle = "#d8b25e"; x.lineWidth = 3; x.stroke();
   }
   txtFit(x, `Sink ${Math.round(-st.vs)} FPM · Centre ${st.centreErr} M`, 976, 368, 18, "#ffffff", "left", 254, 10);
-  txtFit(x, `Speed ${Math.round(st.speed)} KT · Wind ${st.windKt} KT`, 976, 396, 18, "#ffffff", "left", 254, 10);
-  txtFit(x, st.decision ? "1 LAND   2 GO AROUND" : "Grade preview: " + st.gradePreview,
+  txtFit(x, `Speed ${Math.round(st.speed)} KT · Wind ${Math.round(st.windKt)} KT`, 976, 396, 18, "#ffffff", "left", 254, 10);
+  txtFit(x, st.decision ? `1 ${st.decision.options[0].label}   2 ${st.decision.options[1].label}` : "Grade preview: " + st.gradePreview,
     976, 428, 19, "#8dff9a", "left", 254, 11);
   txt(x, "C = chase view", 1180, 700, 16, "#ffcd6e", "center");
 }
@@ -238,16 +238,17 @@ export function drawDebrief(x, st) {
     ["Fuel / tank left", Math.round(st.fuel) + "% / " + Math.round(st.tank) + "%", "+" + st.pts.fuel],
     ["Hull", Math.round(st.hull) + "%", "+" + st.pts.hull],
     ["Landing", st.landingGrade, "+" + st.pts.landing],
+    ["Decision calls", st.bonusPts ? "bonus banked" : "none", "+" + (st.pts.bonus || 0)],
     ["Sortie score", "", String(st.score)],
   ];
   rows.forEach(([a, b, c], i) => {
-    const y = 172 + i * 38;
-    txtFit(x, a, 52, y, 21, i === 7 ? "#342412" : "#4a3a22", "left", 316, 12);
+    const y = 166 + i * 34;
+    txtFit(x, a, 52, y, 20, i === rows.length - 1 ? "#342412" : "#4a3a22", "left", 316, 12);
     txtFit(x, b, 380, y, 21, "#0a4628", "left", 96, 12);
     txtFit(x, c, 556, y, 21, c.startsWith("-") && c !== "-0" ? "#c0392b" : "#268034", "right", 72, 12);
-    if (i < 7) {
+    if (i < rows.length - 1) {
       x.strokeStyle = "rgba(150,112,60,.4)"; x.lineWidth = 2;
-      x.beginPath(); x.moveTo(52, y + 12); x.lineTo(556, y + 12); x.stroke();
+      x.beginPath(); x.moveTo(52, y + 10); x.lineTo(556, y + 10); x.stroke();
     }
   });
   txtFit(x, "“" + st.radio + "” - Mabel, silo tower", 52, 494, 19, "#6e5028", "left", 532, 11);

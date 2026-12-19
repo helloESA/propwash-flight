@@ -17,8 +17,10 @@ the valley.
 - 18 refits in 6 slots x 3 tiers, each changing a real flight number
 - 24 feats with code-drawn icons
 - Interactive opening menu, season map, hangar, feats, settings
-- Chase and cockpit cameras, functional minimap, decision cards
-  (REFILL / PUSH ON, LAND / GO AROUND), stall, flaps, bird strikes,
+- Chase and cockpit cameras, functional minimap, dynamic decision
+  cards priced from live state (tank bingo, wind, hives, fuel,
+  landing — bonus and costs move with rows, combo and the locust
+  clock), stall, flaps, bird strikes,
   hive penalties, landing grades and a graded debrief
 
 ## Controls
