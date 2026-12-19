@@ -1,15 +1,15 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=15";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=15";
-import { drawBiplane } from "./plane.js?v=15";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=16";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=16";
+import { drawBiplane } from "./plane.js?v=16";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
   drawBanner, drawDashboard, drawControlGuide, rr, txt, txtFit, textW,
-} from "./hud.js?v=15";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=15";
-import { nextDecision, tankDecision, windDecision, hiveDecision, fuelDecision, landingDecision } from "./decisions.js?v=15";
+} from "./hud.js?v=16";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=16";
+import { nextDecision, tankDecision, windDecision, hiveDecision, fuelDecision, landingDecision } from "./decisions.js?v=16";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
@@ -40,7 +40,8 @@ function resetSortie(shotMode) {
     // One points ledger: every award lands in a bucket and in score,
     // so the clipboard HUD and the debrief always agree.
     ledger: { spray: 0, gates: 0, swath: 0, drift: 0, bonus: 0, penalty: 0 },
-    popups: [], scorePulse: 0, sprayTickAcc: 0, sprayPopupAcc: 0, sprayPopupPts: 0,
+    popups: [], bursts: [], shockwaves: [], scorePulse: 0, penaltyFlash: 0,
+    displayScore: 0, sprayTickAcc: 0, sprayPopupAcc: 0, sprayPopupPts: 0,
     hiveHits: 0, spraying: false, sprayTime: 0, parts: [], trail: [],
     worldX: 0, worldY: 0, locustEta: 234, decision: null, decisionAt: 0,
     bonusPts: 0, decisionsShown: new Set(), lastDecisionGate: -1,
@@ -64,7 +65,7 @@ function resetSortie(shotMode) {
       gate: 6, gatesDone: 5, gateZ: 0.42, gateLane: sortie.route[5][0], gateAlt: sortie.route[5][1], combo: 8, bestCombo: 8,
       score: 6450, tank: 18, fuel: 62, hull: 84, centreGates: 4,
       ledger: { spray: 1450, gates: 600, swath: 2700, drift: 300, bonus: 1400, penalty: 0 },
-      bonusPts: 1400,
+      bonusPts: 1400, displayScore: 6450,
       cleanRows: 5, driftBonus: 3, spraying: true,
       banner: "CLEAN SWATH ×8  +600", bannerAt: 0,
       radio: RADIO_LINES.drift, mood: "worried",
@@ -100,8 +101,19 @@ function award(bucket, pts, px, py, label, col, big = false) {
   st.score += pts;
   st.bonusPts = st.ledger.bonus;
   st.scorePulse = 1;
+  if (pts < 0) st.penaltyFlash = 1;
   if (label) st.popups.push({ x: px, y: py, text: label,
     col: col || (pts > 0 ? "#8dff9a" : "#ff8a6e"), at: st.t, big });
+}
+// Particle burst at the point of the event; combo size scales it.
+function spawnBurst(px, py, n, cols, speed = 190) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const v = speed * (0.35 + Math.random() * 0.85);
+    st.bursts.push({ x: px, y: py, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 60,
+      at: st.t, life: 0.7 + Math.random() * 0.55,
+      col: cols[i % cols.length], r: 3 + Math.random() * 5 });
+  }
 }
 function say(line, mood) {
   st.radio = line;
@@ -197,7 +209,15 @@ function step(dt) {
   if (st.locustEta < 60 && st.t % 20 < dt) say(RADIO_LINES.locust);
   st.spraying = ((!!keys.Space || mouseDown) || st.shotFreeze) && st.tank > 0 && st.phase === "work";
   st.scorePulse = Math.max(0, st.scorePulse - dt * 2.2);
+  st.penaltyFlash = Math.max(0, st.penaltyFlash - dt * 2.6);
+  const diff = st.score - st.displayScore;
+  if (diff !== 0) {
+    const stepPts = Math.max(260, Math.abs(diff) * 5) * dt;
+    st.displayScore += Math.abs(diff) <= stepPts ? diff : Math.sign(diff) * stepPts;
+  }
   st.popups = st.popups.filter(p => st.t - p.at < 1.5);
+  st.bursts = st.bursts.filter(b => st.t - b.at < b.life);
+  st.shockwaves = st.shockwaves.filter(w => st.t - w.at < 0.65);
   if (st.spraying) {
     st.tank = Math.max(0, st.tank - dt * 3.4);
     st.sprayTime += dt;
@@ -221,6 +241,8 @@ function step(dt) {
     if (st.sprayPopupAcc >= 1 && st.sprayPopupPts > 0) {
       st.popups.push({ x: 860 + st.lane * 300 + st.driftM * 4.4, y: 600,
         text: "+" + st.sprayPopupPts, col: "#8dff9a", at: st.t, big: true });
+      spawnBurst(640 + st.lane * 300 + st.driftM * 4.4, 648, 5,
+        ["#8dff9a", "#ffffff"], 90);
       st.sprayPopupAcc = 0; st.sprayPopupPts = 0;
     }
   } else { st.sprayTickAcc = 0; st.sprayPopupAcc = 0; st.sprayPopupPts = 0; }
@@ -253,6 +275,7 @@ function step(dt) {
       } else {
         st.hiveHits++;
         award("penalty", -400, 640 + st.lane * 300, 430, "-400", "#ff8a6e", true);
+        spawnBurst(640 + st.lane * 300, 470, 14, ["#ff5a3c", "#ffb48c"], 170);
         banner("SPRAY ON THE HIVES -400", true);
         say(RADIO_LINES.hive);
       }
@@ -296,8 +319,13 @@ function step(dt) {
           award("bonus", st.mod.narrowBonus);
           pts += st.mod.narrowBonus;
         }
-        st.popups.push({ x: gatePx, y: 400, text: "+" + pts,
+        st.popups.push({ x: gatePx + 150, y: 372, text: "+" + pts,
           col: "#ffe89a", at: st.t, big: true });
+        spawnBurst(gatePx, 420, Math.min(46, 14 + st.combo * 4),
+          ["#ffe89a", "#8dff9a", "#ffffff"], 170 + st.combo * 14);
+        if (st.combo >= 4)
+          st.shockwaves.push({ x: gatePx, y: 420, at: st.t,
+            col: "#ffcd6e", w: 3 + Math.min(6, st.combo) });
         banner(`CLEAN SWATH ×${st.combo}  +${pts}`);
         say(st.combo >= 4 ? RADIO_LINES.clean : RADIO_LINES.gate);
         if (st.combo === 1) unlockFeat(0);
@@ -308,7 +336,8 @@ function step(dt) {
         say(RADIO_LINES.drift);
       } else if (through) {
         // Through the ring off-centre: partial points, combo held.
-        award("gates", 60, gatePx, 400, "+60", "#ffcd6e", true);
+        award("gates", 60, gatePx + 120, 392, "+60", "#ffcd6e", true);
+        spawnBurst(gatePx, 420, 10, ["#ffcd6e", "#ffffff"], 130);
         banner(laneErr >= 0.22 && altErr >= 75
           ? "RING CLIPPED +60 - CENTRE IT"
           : altErr >= 75 ? "RING CLIPPED +60 - MATCH ITS HEIGHT"
@@ -386,7 +415,10 @@ function chooseDecision(i) {
   const e = st.decision.options[i].effect || {};
   st.decision = null;
   // Apply exactly the numbers the card printed.
-  if (e.score) award("bonus", e.score, 640, 380, "+" + e.score, "#ffe89a", true);
+  if (e.score) {
+    award("bonus", e.score, 640, 380, "+" + e.score, "#ffe89a", true);
+    spawnBurst(640, 420, 18, ["#ffe89a", "#8dff9a", "#ffffff"], 200);
+  }
   if (e.tankSet !== undefined) st.tank = e.tankSet;
   if (e.fuel) st.fuel = Math.max(0, Math.min(100, st.fuel + e.fuel));
   if (e.eta) st.locustEta = Math.max(15, st.locustEta + e.eta);
@@ -502,23 +534,48 @@ function drawFly() {
     rr(x, 1262 - gw, 698, gw, 30, 15, "rgba(255,246,220,.94)", "#268034");
     txt(x, ghost, 1262 - gw / 2, 718, 15, "#0a4628", "center");
   }
-  // floating score popups: the score visibly moves as you earn
+  // juice: shockwave rings + particle bursts at the event point,
+  // then floating +points that pop, rise and fade clear of the plane
+  for (const w of st.shockwaves) {
+    const age = st.t - w.at;
+    x.globalAlpha = Math.max(0, 0.75 * (1 - age / 0.65));
+    x.strokeStyle = w.col; x.lineWidth = w.w;
+    x.beginPath(); x.arc(w.x, w.y, 24 + age * 300, 0, 7); x.stroke();
+    x.globalAlpha = 1;
+  }
+  for (const b of st.bursts) {
+    const age = st.t - b.at, k = age / b.life;
+    x.globalAlpha = Math.max(0, 1 - k);
+    x.fillStyle = b.col;
+    x.beginPath();
+    x.arc(b.x + b.vx * age, b.y + b.vy * age + 190 * age * age,
+      Math.max(0.6, b.r * (1 - k * 0.7)), 0, 7);
+    x.fill();
+    x.globalAlpha = 1;
+  }
   for (const p of st.popups) {
     const age = st.t - p.at;
     x.globalAlpha = Math.max(0, 1 - age / 1.5);
-    const size = p.big ? 34 : 24;
+    const size = (p.big ? 36 : 25) * (1 + 0.38 * Math.exp(-age * 7));
     x.font = `700 ${size}px Fredoka, Arial, sans-serif`;
     x.textAlign = "center";
-    const py = p.y - age * 46;
-    const pw = x.measureText(p.text).width + 26;
-    rr(x, p.x - pw / 2, py - size - 6, pw, size + 16, (size + 16) / 2,
-      "rgba(10,40,24,.82)", p.col);
+    const py = p.y - age * 68;
+    const pw = x.measureText(p.text).width + 28;
+    rr(x, p.x - pw / 2, py - size - 7, pw, size + 17, (size + 17) / 2,
+      "rgba(10,40,24,.85)", p.col);
     x.lineWidth = 6; x.strokeStyle = "rgba(10,40,24,.85)";
     x.strokeText(p.text, p.x, py);
     x.fillStyle = p.col;
     x.fillText(p.text, p.x, py);
     x.textAlign = "left";
     x.globalAlpha = 1;
+  }
+  if (st.penaltyFlash > 0) {
+    const vg = x.createRadialGradient(640, 400, 330, 640, 400, 760);
+    vg.addColorStop(0, "rgba(192,57,43,0)");
+    vg.addColorStop(1, `rgba(192,57,43,${0.42 * st.penaltyFlash})`);
+    x.fillStyle = vg;
+    x.fillRect(0, 0, VIEW.w, VIEW.h);
   }
   drawTopHud(x, st);
   drawMinimap(x, st, world);
@@ -697,7 +754,27 @@ if (shot && shot.startsWith("decision-")) {
   st.screen = "fly"; st.camera = "chase"; st.shotFreeze = true;
   for (let i = 0; i < 50; i++) spawnSpray(true);
 }
-if (shot === "score") {
+if (shot === "juice") {
+  Object.assign(st, {
+    screen: "fly", camera: "chase", gate: 6, gatesDone: 5, gateZ: 0.42,
+    gateLane: st.sortie.route[5][0], gateAlt: st.sortie.route[5][1],
+    combo: 6, bestCombo: 6, score: 3840, displayScore: 3560, scorePulse: 1,
+    tank: 34, fuel: 62, hull: 84, centreGates: 4, cleanRows: 5,
+    ledger: { spray: 940, gates: 600, swath: 1575, drift: 300, bonus: 425, penalty: 0 },
+    bonusPts: 425, spraying: true, banner: "CLEAN SWATH ×6  +725", bannerAt: 0,
+    radio: RADIO_LINES.clean, mood: "happy",
+  });
+  st.checklist[0].done = true;
+  st.checklist[1] = { label: "Centre gates 4/8", done: true };
+  st.checklist[2].label = "Rows 6-8 · clean ×6";
+  st.popups.push({ x: 640, y: 372, text: "+725", col: "#ffe89a", at: -0.15, big: true });
+  spawnBurst(490, 420, 38, ["#ffe89a", "#8dff9a", "#ffffff"], 250);
+  for (const b of st.bursts) b.at = -0.22;
+  st.shockwaves.push({ x: 490, y: 420, at: -0.18, col: "#ffcd6e", w: 7 });
+  for (let i = 0; i < 60; i++) spawnSpray(true);
+  st.shotFreeze = true;
+}
+else if (shot === "score") {
   st.screen = "fly"; st.camera = "chase"; st.mouseSteer = false;
   st.tank = 100; st.fuel = 100;
   st.lane = st.gateLane - st.driftM * 4.4 / 300;

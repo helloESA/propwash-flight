@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW, VALLEY } from "./world.js?v=15";
+import { VIEW, VALLEY } from "./world.js?v=16";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -266,8 +266,16 @@ export function drawQuestPanel(x, st) {
   rr(x, 107, 8, 80, 22, 9, "#d8b25e", "#785828");
   txt(x, `SORTIE ${st.sortieIndex + 1}/10`, 36, 48, 13, "#965a1e");
   const pulse = st.scorePulse || 0;
-  txtFit(x, "SCORE " + st.score.toLocaleString("en-US"), 258, 48,
-    14 + pulse * 5, pulse > 0.25 ? "#1d8a3a" : "#965a1e", "right", 124, 10);
+  const shown = Math.round(st.displayScore ?? st.score);
+  if (pulse > 0.2) {
+    rr(x, 138, 24, 126, 32, 16,
+      (st.penaltyFlash || 0) > 0.2 ? "rgba(192,57,43,.20)" : "rgba(38,128,52,.20)",
+      (st.penaltyFlash || 0) > 0.2 ? "#c0392b" : "#268034");
+  }
+  txtFit(x, "SCORE " + shown.toLocaleString("en-US"), 258, 48,
+    14 + pulse * 7,
+    (st.penaltyFlash || 0) > 0.2 ? "#c0392b" : pulse > 0.25 ? "#1d8a3a" : "#965a1e",
+    "right", 124, 10);
   txtFit(x, st.sortie.name.toUpperCase(), 36, 76, 24, "#342412", "left", 222, 13);
   x.strokeStyle = "#c9973f"; x.lineWidth = 3;
   x.beginPath(); x.moveTo(36, 86); x.lineTo(258, 86); x.stroke();
