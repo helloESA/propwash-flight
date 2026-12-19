@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW, VALLEY } from "./world.js?v=16";
+import { VIEW, VALLEY } from "./world.js?v=17";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -239,7 +239,10 @@ export function drawMinimap(x, st, world) {
   // header + locust footer strips, inside the frame
   rr(x, L, T, W, 24, 12, "rgba(10,32,44,.88)", null);
   txt(x, "VALLEY 7", L + 12, T + 17, 12, "#ffcd6e");
-  txt(x, "N ↑", L + W - 42, T + 17, 13, "#ffffff");
+  txt(x, "N", L + W - 34, T + 17, 13, "#ffffff");
+  x.fillStyle = "#ffffff"; x.beginPath();
+  x.moveTo(L + W - 18, T + 6); x.lineTo(L + W - 12, T + 17); x.lineTo(L + W - 24, T + 17);
+  x.closePath(); x.fill();
   const eta = Math.max(0, st.locustEta);
   rr(x, L, T + H - 26, W, 26, 12, "rgba(92,24,14,.92)", null);
   txtFit(x, `LOCUST ${Math.floor(eta / 60)}:${String(Math.floor(eta % 60)).padStart(2, "0")} · M MAP`,
@@ -393,7 +396,7 @@ export function drawBanner(x, st) {
   // very long banners shrink the font instead. Always inside the frame.
   const size = fitSize(x, st.banner, 29, 1060, 16);
   const half = Math.min(600, Math.max(200, textW(x, st.banner, size) / 2 + 64));
-  const cx = 640, top = 644, bot = 690, mid = (top + bot) / 2, notch = 24;
+  const cx = 640, top = st.camera === "cockpit" ? 448 : 644, bot = top + 46, mid = (top + bot) / 2, notch = 24;
   const g = x.createLinearGradient(0, top - 2, 0, bot + 2);
   g.addColorStop(0, st.bannerBad ? "#b03a2a" : "#2c8a4a");
   g.addColorStop(1, st.bannerBad ? "#6e1c10" : "#145a2a");
@@ -404,7 +407,7 @@ export function drawBanner(x, st) {
   x.lineTo(cx - half, bot); x.lineTo(cx - half + notch, mid);
   x.closePath(); x.fill();
   x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 3; x.stroke();
-  txt(x, st.banner, cx, 679, size, "#ffffff", "center");
+  txt(x, st.banner, cx, mid + size * 0.36, size, "#ffffff", "center");
 }
 
 export function drawDashboard(x, st) {

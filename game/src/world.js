@@ -1,7 +1,7 @@
 // Pseudo-3D valley: patchwork ground plane plus props that spawn at
 // the horizon, grow as they approach, sweep past the camera and are
 // recycled. Nothing in the world stands still while you fly.
-import { shadeColor } from "./plane.js?v=16";
+import { shadeColor } from "./plane.js?v=17";
 
 export const VIEW = { w: 1280, h: 800, horizon: 372 };
 
@@ -13,7 +13,7 @@ export const VALLEY = {
   river: [[0.54,0],[0.47,0.22],[0.58,0.45],[0.46,0.68],[0.55,1]],
   landmarks: [
     { name:"RED BARN", u:0.28, v:0.24 }, { name:"SILO TOWER", u:0.82, v:0.30 },
-    { name:"HIVES", u:0.66, v:0.78 }, { name:"RWY 27", u:0.20, v:0.82 },
+    { name:"HIVES", u:0.66, v:0.88 }, { name:"RWY 27", u:0.11, v:0.90 },
   ],
 };
 const PROP_TYPES = ["tree", "tree", "barn", "silo", "windmill", "tree",

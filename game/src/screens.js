@@ -1,8 +1,8 @@
 // Season map (scale proof), cockpit view, debrief with 24 feats.
-import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=16";
-import { rr, txt, txtFit, woodPanel, keycap } from "./hud.js?v=16";
-import { drawBiplane } from "./plane.js?v=16";
-import { VALLEY } from "./world.js?v=16";
+import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=17";
+import { rr, txt, txtFit, woodPanel, keycap } from "./hud.js?v=17";
+import { drawBiplane } from "./plane.js?v=17";
+import { VALLEY } from "./world.js?v=17";
 
 export function drawSeasonMap(x, st, t) {
   // valley from above: patchwork, river, locust shadow in the west
@@ -221,13 +221,13 @@ export function drawDebrief(x, st) {
   txtFit(x, `DEBRIEF · ${st.sortie.name.toUpperCase()}`, 52, 58, 34, "#fff3d6", "left", 644, 17);
   txtFit(x, st.sortie.goal, 54, 88, 19, "#ffcd6e", "left", 644, 11);
   // big grade stamp
-  x.save(); x.translate(1130, 96); x.rotate(-0.14);
+  x.save(); x.translate(1130, 62); x.rotate(-0.14);
   x.strokeStyle = st.grade === "S" || st.grade === "A" ? "#268034" : "#c0392b";
   x.lineWidth = 8;
-  x.beginPath(); x.arc(0, 0, 74, 0, 7); x.stroke();
-  txt(x, st.grade, 0, 34, 92, x.strokeStyle, "center");
+  x.beginPath(); x.arc(0, 0, 46, 0, 7); x.stroke();
+  txt(x, st.grade, 0, 21, 58, x.strokeStyle, "center");
   x.restore();
-  txt(x, "GRADE", 1130, 196, 17, "#123028", "center");
+  txt(x, "GRADE", 1130, 124, 13, "#123028", "center");
   // results table
   rr(x, 24, 128, 560, 330, 18, "rgba(255,246,220,.96)", "#96703c");
   const rows = [
@@ -256,9 +256,9 @@ export function drawDebrief(x, st) {
   // pilot and Mabel react to the grade, side by side
   drawBiplane(x, 210, 600, 0.34, st.grade === "F" ? 0.4 : -0.15, 0, BIPLANES[st.planeIndex], false);
   const mood = st.grade === "S" || st.grade === "A" ? "happy" : st.grade === "F" ? "worried" : "calm";
-  drawMabelPortrait(x, 470, 596, 1.15, mood);
+  drawMabelPortrait(x, 470, 584, 1.15, mood);
   txt(x, mood === "happy" ? "Mabel is beaming" : mood === "worried" ? "Mabel is worried" : "Mabel approves",
-    470, 676, 17, "#123028", "center");
+    470, 660, 17, "#123028", "center");
   // 24 feats grid, icons drawn with code
   rr(x, 612, 128, 644, 410, 18, "rgba(10,32,44,.96)", "#d8b25e");
   txt(x, `FEATS ${st.feats.size} / 24`, 640, 166, 26, "#fff3d6");
@@ -280,10 +280,10 @@ export function drawDebrief(x, st) {
     txtFit(x, st.grades[i] ? "Grade " + st.grades[i] : i === st.sortieIndex ? "just flown" : "ahead",
       a, rowY + 17, 11.5, st.grades[i] ? "#8dff9a" : "#c8b490", "left", 118, 8);
   });
-  keycap(x, 470, 700, "ENTER", 92);
-  txt(x, "next sortie", 540, 708, 22, "#123028");
-  keycap(x, 760, 700, "M", 46);
-  txt(x, "season map", 800, 708, 22, "#123028");
+  keycap(x, 470, 712, "ENTER", 92);
+  txt(x, "next sortie", 540, 720, 22, "#123028");
+  keycap(x, 760, 712, "M", 46);
+  txt(x, "season map", 800, 720, 22, "#123028");
 }
 
 export function featIcon(x, kind, cx, cy, got) {
@@ -391,6 +391,7 @@ export function drawTitle(x, st, t, drawWorldFn, world) {
       sel ? "#6e5028" : "#ffcd6e", "right", 156, 9);
   });
   drawMabelPortrait(x, 1128, 640, 1.25, "happy");
+  rr(x, 1032, 700, 192, 56, 14, "rgba(255,246,220,.92)", "#96703c");
   txt(x, "Mabel · silo tower", 1128, 722, 16, "#123028", "center");
   txt(x, "“Aim upwind, kid.”", 1128, 746, 16, "#0a4628", "center");
   txt(x, "↑ ↓ choose · ENTER select · click a menu item", 560, 762, 19, "#123028", "center");
@@ -432,7 +433,7 @@ export function drawHangar(x, st, t) {
   rr(x, 40, 472, 1200, 252, 18, "rgba(10,32,44,.96)", "#d8b25e");
   txt(x, "REFITS — every tier changes a real number in flight", 68, 510, 24, "#fff3d6");
   REFIT_SLOTS.forEach((slot, i) => {
-    const a = 68 + (i % 3) * 400, b = 532 + Math.floor(i / 3) * 96;
+    const a = 68 + (i % 3) * 392, b = 532 + Math.floor(i / 3) * 96;
     txtFit(x, slot.slot.toUpperCase(), a, b + 20, 19, "#ffcd6e", "left", 376, 11);
     slot.tiers.forEach((tier, j) => {
       const owned = st.refits[i] > j;

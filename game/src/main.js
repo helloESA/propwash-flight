@@ -1,15 +1,15 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=16";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=16";
-import { drawBiplane } from "./plane.js?v=16";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=17";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=17";
+import { drawBiplane } from "./plane.js?v=17";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
   drawBanner, drawDashboard, drawControlGuide, rr, txt, txtFit, textW,
-} from "./hud.js?v=16";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=16";
-import { nextDecision, tankDecision, windDecision, hiveDecision, fuelDecision, landingDecision } from "./decisions.js?v=16";
+} from "./hud.js?v=17";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=17";
+import { nextDecision, tankDecision, windDecision, hiveDecision, fuelDecision, landingDecision } from "./decisions.js?v=17";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
@@ -71,6 +71,14 @@ function resetSortie(shotMode) {
       radio: RADIO_LINES.drift, mood: "worried",
     });
     st.decision = tankDecision(st);
+    if (shotMode === "cover") {
+      // juice frozen mid-burst: popup, ring, particles, score pulse
+      st.displayScore = 6170; st.scorePulse = 1;
+      st.popups.push({ x: 640, y: 372, text: "+600", col: "#ffe89a", at: -0.15, big: true });
+      spawnBurst(490, 420, 38, ["#ffe89a", "#8dff9a", "#ffffff"], 250);
+      for (const b of st.bursts) b.at = -0.22;
+      st.shockwaves.push({ x: 490, y: 420, at: -0.18, col: "#ffcd6e", w: 7 });
+    }
     st.checklist[0].done = true;
     st.checklist[1] = { label: `Centre gates 4/${sortie.gates}`, done: true };
     st.checklist[2].label = "Rows 6-8 · clean ×8";
