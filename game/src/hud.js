@@ -39,30 +39,37 @@ export function keycap(x, cx, cy, label, w = 46) {
 
 // Full control guide: shown at sortie start, reopened with H or ?.
 export function drawControlGuide(x, title) {
-  rr(x, 190, 96, 900, 560, 24, "rgba(10,32,44,.97)", "#d8b25e");
-  txt(x, title, 640, 152, 36, "#fff3d6", "center");
-  txt(x, "Fly the valley. Spray upwind. Land before the locusts do.", 640, 186, 20, "#ffcd6e", "center");
+  rr(x, 120, 64, 1040, 628, 24, "rgba(10,32,44,.97)", "#d8b25e");
+  txt(x, title, 640, 122, 36, "#fff3d6", "center");
+  txt(x, "Fly the valley. Spray upwind. Land before the locusts do.", 640, 156, 20, "#ffcd6e", "center");
   const rows = [
     [["W", "A", "S", "D"], "or arrow keys - pitch and bank"],
-    [["MOUSE"], "steer by pointing - the plane follows"],
-    [["SPACE"], "hold to spray / seed / drop (or hold mouse click)"],
-    [["SHIFT"], "throttle up      CTRL - throttle down"],
-    [["F"], "flaps - slow flight for orchard work"],
-    [["C"], "camera: chase view / cockpit view"],
-    [["M"], "season map        P - pause        H - this guide"],
-    [["1", "2"], "choose on a decision card (REFILL / PUSH ON)"],
+    [["MOUSE"], "steer by pointing - plane follows"],
+    [["SPACE"], "hold to spray / seed / drop"],
+    [["SHIFT"], "throttle up · CTRL throttle down"],
+    [["F"], "flaps - slow orchard flight"],
+    [["C"], "camera: chase / cockpit view"],
+    [["M"], "season map · P pause · H guide"],
+    [["1", "2"], "choose: REFILL / PUSH ON"],
   ];
   rows.forEach(([keys, label], i) => {
-    const y = 238 + i * 52;
-    let kx = 300;
+    const y = 212 + i * 52;
+    let kx = 210;
     for (const k of keys) {
       const w = k.length > 3 ? 92 : 46;
       keycap(x, kx + w / 2, y, k, w);
       kx += w + 10;
     }
-    txt(x, label, 640, y + 8, 23, "#ffffff");
+    // Auto-fit: shrink the label until it fits inside the panel padding.
+    let size = 23;
+    x.font = `700 ${size}px Fredoka, Arial, sans-serif`;
+    while (x.measureText(label).width > 500 && size > 14) {
+      size -= 1;
+      x.font = `700 ${size}px Fredoka, Arial, sans-serif`;
+    }
+    txt(x, label, 620, y + 8, size, "#ffffff");
   });
-  txt(x, "Press ENTER or click to fly", 640, 632, 24, "#8dff9a", "center");
+  txt(x, "Press ENTER or click to fly", 640, 664, 24, "#8dff9a", "center");
 }
 
 export function drawTopHud(x, st) {
