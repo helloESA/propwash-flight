@@ -1,7 +1,7 @@
 // Season map (scale proof), cockpit view, debrief with 24 feats.
-import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=8";
-import { rr, txt, woodPanel, keycap } from "./hud.js?v=8";
-import { drawBiplane } from "./plane.js?v=8";
+import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=9";
+import { rr, txt, woodPanel, keycap } from "./hud.js?v=9";
+import { drawBiplane } from "./plane.js?v=9";
 
 export function drawSeasonMap(x, st, t) {
   // valley from above: patchwork, river, locust shadow in the west
@@ -248,13 +248,13 @@ export function drawDebrief(x, st) {
     txt(x, got ? "UNLOCKED" : "locked", a + 48, b + 39, 11, got ? "#268034" : "#5a6a72");
   });
   // season log strip
-  rr(x, 612, 552, 644, 92, 16, "rgba(10,32,44,.94)", "#d8b25e");
-  txt(x, "SEASON LOG", 640, 584, 17, "#ffcd6e");
+  rr(x, 612, 540, 644, 128, 16, "rgba(10,32,44,.94)", "#d8b25e");
+  txt(x, "SEASON LOG", 640, 568, 17, "#ffcd6e");
   SORTIES.forEach((s, i) => {
-    const a = 640 + (i % 5) * 124, rowY = i < 5 ? 606 : 634;
-    txt(x, `${i + 1}. ${s.name}`, a, rowY, 12.5, "#ffffff");
+    const a = 640 + (i % 5) * 124, rowY = i < 5 ? 592 : 640;
+    txt(x, `${i + 1}. ${s.name}`, a, rowY, 12, "#ffffff");
     txt(x, st.grades[i] ? "Grade " + st.grades[i] : i === st.sortieIndex ? "just flown" : "ahead",
-      a + 86, rowY, 12, st.grades[i] ? "#8dff9a" : "#c8b490");
+      a, rowY + 17, 11.5, st.grades[i] ? "#8dff9a" : "#c8b490");
   });
   keycap(x, 470, 700, "ENTER", 92);
   txt(x, "next sortie", 540, 708, 22, "#123028");

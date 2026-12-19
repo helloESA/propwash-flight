@@ -1,14 +1,14 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=8";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=8";
-import { drawBiplane } from "./plane.js?v=8";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=9";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=9";
+import { drawBiplane } from "./plane.js?v=9";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
   drawBanner, drawDashboard, drawControlGuide, rr, txt,
-} from "./hud.js?v=8";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=8";
+} from "./hud.js?v=9";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=9";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
