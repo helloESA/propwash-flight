@@ -1,0 +1,545 @@
+// PROPWASH: Last Season - crop-duster flight over a patchwork valley.
+// Spray, seed and pollinate through gates, aim upwind of the drift,
+// mind tank, fuel and hull, and land before the locust front does.
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js";
+import { drawBiplane } from "./plane.js";
+import {
+  drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
+  drawBanner, drawDashboard, drawControlGuide, rr, txt,
+} from "./hud.js";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js";
+
+const cv = document.getElementById("game");
+const x = cv.getContext("2d");
+const keys = {};
+let mouseX = null, mouseY = null, mouseDown = false;
+
+const st = {
+  screen: "title", menuIndex: 0, settingIndex: 0, sound: true, mouseSteer: true, fade: 0, fadeTo: null,
+  sortieIndex: 3, planeIndex: 0,
+  refits: [1, 1, 0, 1, 0, 1], feats: new Set([0, 1, 4, 5, 9, 15]),
+  grades: ["A", "B", "A"], totalScore: 18450,
+  t: 0, paused: false, camera: "chase", showGuide: false,
+};
+let world = null;
+
+function resetSortie(shotMode) {
+  const sortie = SORTIES[st.sortieIndex];
+  const plane = BIPLANES[st.planeIndex];
+  Object.assign(st, {
+    sortie, plane,
+    lane: 0, camX: 0, bank: 0, pitch: 0,
+    speed: 93 * plane.speed, alt: 312, vs: 0, heading: 277,
+    throttle: 0.62, flaps: false, stalled: false, deadstick: !!sortie.deadstick,
+    windKt: sortie.wind, driftM: Math.round(sortie.wind * 1.5),
+    fuel: sortie.fuel, tank: sortie.tank * plane.tank, hull: plane.hull,
+    gate: 1, gateZ: 0.86, gateLane: 0.1, centreGates: 0, gatesDone: 0,
+    combo: 0, bestCombo: 0, score: 0, cleanRows: 0, driftBonus: 0,
+    hiveHits: 0, spraying: false, sprayTime: 0, parts: [], trail: [],
+    worldX: 0, worldY: 0, locustEta: 234, decision: null, decisionAt: 0,
+    radio: RADIO_LINES.start, mood: "calm", banner: "", bannerAt: -9, bannerBad: false,
+    papi: 2, centreErr: 4, gradePreview: "A", landed: false, crashed: false,
+    phase: "work", // work | land
+    checklist: [
+      { label: sortie.goal.split(",")[0], done: false },
+      { label: `Centre gates 0/${sortie.gates}`, done: false },
+      { label: sortie.hives ? "No spray on the hives" : "Clean swath combo x4", done: false },
+      { label: "Land RWY 27", done: false },
+    ],
+  });
+  world = makeWorld(sortie);
+  if (shotMode === "cover" || shotMode === "cockpit") {
+    // mid-sortie moment for the cover: gate ahead, plume drifting,
+    // checklist partly ticked, tank bingo decision on screen
+    Object.assign(st, {
+      gate: 6, gateZ: 0.42, gateLane: 0.12, combo: 8, bestCombo: 8,
+      score: 6450, tank: 18, fuel: 62, hull: 84, centreGates: 4,
+      cleanRows: 5, driftBonus: 3, spraying: true,
+      banner: "CLEAN SWATH ×8  +600", bannerAt: 0,
+      radio: RADIO_LINES.drift, mood: "worried",
+      decision: {
+        title: "TANK BINGO 18%",
+        options: [
+          { label: "REFILL", detail: "strip 0.6 NM · safe", color: "#268034" },
+          { label: "PUSH ON", detail: "rows 6-8 · +900 pts", color: "#c0392b" },
+        ],
+      },
+    });
+    st.checklist[0].done = true;
+    st.checklist[1] = { label: `Centre gates 4/${sortie.gates}`, done: true };
+    st.checklist[2].label = "Rows 6-8 · clean ×8";
+    for (let i = 0; i < 70; i++) spawnSpray(true);
+  }
+  if (shotMode === "debrief") {
+    Object.assign(st, {
+      grade: "S", cleanPct: 94, centreGates: 7, driftBonus: 5,
+      hiveHits: 0, fuel: 41, tank: 12, hull: 92, landingGrade: "Greaser",
+      score: 9820,
+      pts: { swath: 4200, gates: 2100, drift: 1250, hive: 0, fuel: 530, hull: 460, landing: 1280 },
+      radio: "That is how a valley gets saved, kid.",
+    });
+    st.feats = new Set([0, 1, 2, 4, 5, 6, 7, 9, 10, 13, 15, 17, 18, 20, 21, 22]);
+  }
+}
+
+function banner(text, bad = false) {
+  st.banner = text; st.bannerAt = st.t; st.bannerBad = bad;
+}
+function say(line, mood) {
+  st.radio = line;
+  st.mood = mood || (line === RADIO_LINES.clean || line === RADIO_LINES.gate ? "happy"
+    : line === RADIO_LINES.bingo || line === RADIO_LINES.stall ? "worried"
+    : line === RADIO_LINES.locust ? "stern" : "calm");
+}
+
+function spawnSpray(seed = false) {
+  st.parts.push({
+    x: 640 + (Math.random() - 0.5) * 430,
+    y: 560 + Math.random() * (seed ? 130 : 26),
+    vx: -30 - Math.random() * 30, vy: 46 + Math.random() * 40,
+    r: 12 + Math.random() * 22, life: seed ? Math.random() : 1,
+  });
+}
+
+function unlockFeat(i) {
+  if (!st.feats.has(i)) { st.feats.add(i); banner("FEAT: " + "unlocked"); }
+}
+
+function finishSortie(crashed) {
+  const cleanPct = Math.round(100 * st.cleanRows / Math.max(1, st.sortie.gates));
+  st.cleanPct = cleanPct;
+  st.pts = {
+    swath: st.cleanRows * 600,
+    gates: st.centreGates * 300,
+    drift: st.driftBonus * 250,
+    hive: st.hiveHits * 400,
+    fuel: Math.round(st.fuel * 8 + st.tank * 6),
+    hull: Math.round(st.hull * 5),
+    landing: crashed ? 0 : st.landingGrade === "Greaser" ? 1280 : 700,
+  };
+  st.score = Math.max(0, st.pts.swath + st.pts.gates + st.pts.drift
+    - st.pts.hive + st.pts.fuel + st.pts.hull + st.pts.landing);
+  st.grade = crashed ? "F" : st.score > 9000 ? "S" : st.score > 7200 ? "A"
+    : st.score > 5200 ? "B" : st.score > 3200 ? "C" : "D";
+  st.grades[st.sortieIndex] = st.grade;
+  st.totalScore += st.score;
+  if (st.bestCombo >= 4) unlockFeat(1);
+  if (st.bestCombo >= 8) unlockFeat(2);
+  if (st.bestCombo >= 12) unlockFeat(3);
+  if (!st.hiveHits && st.sortie.hives) unlockFeat(5);
+  if (st.grade === "S") unlockFeat(22);
+  if (st.sortieIndex === 9 && !crashed) unlockFeat(23);
+  st.screen = "debrief";
+}
+
+function step(dt) {
+  st.t += dt;
+  if (st.fadeTo) {
+    st.fade = Math.min(1, st.fade + dt * 2.4);
+    if (st.fade >= 1) { st.screen = st.fadeTo; st.fadeTo = null; }
+  } else if (st.fade > 0) st.fade = Math.max(0, st.fade - dt * 2.4);
+  if (st.screen === "title" && world) {
+    stepWorld(world, dt, 96, Math.sin(st.t * 0.24) * 0.35, 0, 400, SORTIES[st.sortieIndex]);
+  }
+  if (st.shotFreeze) return;
+  if (st.screen !== "fly" || st.paused || st.showGuide) return;
+  const plane = st.plane, sortie = st.sortie;
+  // --- controls: keyboard or mouse steer ---
+  let ax = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  let ay = (keys.KeyS || keys.ArrowDown ? 1 : 0) - (keys.KeyW || keys.ArrowUp ? 1 : 0);
+  const planePx = 640 + st.lane * 300, planePy = 520 - (st.alt - 300) * 0.22;
+  if (st.mouseSteer && mouseX !== null && ax === 0) ax = clamp((mouseX - planePx) / 200, -1, 1);
+  if (st.mouseSteer && mouseY !== null && ay === 0) ay = clamp((mouseY - planePy) / 180, -1, 1);
+  st.bank += (ax - st.bank) * Math.min(1, dt * 5);
+  st.pitch += (ay - st.pitch) * Math.min(1, dt * 5);
+  st.lane = clamp(st.lane + st.bank * dt * 0.85 * plane.turn, -1.15, 1.15);
+  st.camX += (st.lane * 0.72 - st.camX) * Math.min(1, dt * 3.2);
+  st.heading = (277 + st.bank * 42 + 360) % 360;
+  // --- throttle, speed, stall discipline ---
+  if (keys.ShiftLeft || keys.ShiftRight) st.throttle = clamp(st.throttle + dt * 0.5, 0, 1);
+  if (keys.ControlLeft || keys.ControlRight) st.throttle = clamp(st.throttle - dt * 0.5, 0, 1);
+  const stallKt = (st.flaps ? 46 : 58) / plane.speed;
+  const target = st.deadstick ? 62 : (48 + st.throttle * 92) * plane.speed;
+  st.speed += (target - st.speed) * Math.min(1, dt * 0.7);
+  st.stalled = st.speed < stallKt;
+  if (st.stalled) {
+    st.vs = -640; st.alt -= dt * 46;
+    if (st.t % 3 < dt) { banner("⚠ STALL - NOSE DOWN", true); say(RADIO_LINES.stall); }
+  } else {
+    st.vs = -st.pitch * 520 + (st.speed - 84) * 2.4;
+    st.alt = clamp(st.alt + st.vs * dt / 9, 40, 920);
+  }
+  if (sortie.low && st.alt > 260) st.alt = Math.max(240, st.alt - dt * 30);
+  // --- fuel, tank, locust clock ---
+  st.fuel = Math.max(0, st.fuel - dt * (0.16 + st.throttle * 0.22));
+  st.locustEta = Math.max(0, st.locustEta - dt);
+  if (st.locustEta < 60 && st.t % 20 < dt) say(RADIO_LINES.locust);
+  st.spraying = ((!!keys.Space || mouseDown) || st.shotFreeze) && st.tank > 0 && st.phase === "work";
+  if (st.spraying) {
+    st.tank = Math.max(0, st.tank - dt * 3.4);
+    st.sprayTime += dt;
+    for (let i = 0; i < 6; i++) spawnSpray();
+  }
+  // plume drifts downwind: particles bend right, ghost swath offset
+  st.parts = st.parts.filter(p => p.life > 0);
+  for (const p of st.parts) {
+    p.x += (p.vx + st.windKt * 7.5) * dt;
+    p.y += p.vy * dt; p.r += dt * 26; p.life -= dt * 0.85;
+  }
+  st.worldX += st.bank * st.speed * dt * 0.012;
+  st.worldY -= st.speed * dt * 0.02;
+  if ((st.t * 60 | 0) % 6 === 0) {
+    st.trail.push([st.worldX, st.worldY]);
+    if (st.trail.length > 90) st.trail.shift();
+  }
+  // --- world props rushing past; obstacle and hive events ---
+  const events = stepWorld(world, dt, st.speed, st.camX, st.lane, st.alt, sortie);
+  for (const e of events) {
+    if (e.kind === "obstacle") {
+      st.hull = Math.max(0, st.hull - 14);
+      st.combo = 0;
+      banner("CLIPPED THE " + e.type.toUpperCase() + " - HULL " + Math.round(st.hull) + "%", true);
+      say(RADIO_LINES.bird);
+      if (st.hull <= 0) { st.crashed = true; finishSortie(true); return; }
+    }
+    if (e.kind === "hiveNear" && st.spraying) {
+      st.hiveHits++;
+      banner("SPRAY ON THE HIVES -400", true);
+      say(RADIO_LINES.hive);
+    }
+  }
+  // birds near the plane can strike
+  for (const b of world.birds) {
+    if (!b.hit && Math.abs(b.x - planePx) < 90 && Math.abs(b.y - planePy) < 60) {
+      b.hit = true;
+      st.hull = Math.max(0, st.hull - 8);
+      banner("BIRD STRIKE - HULL " + Math.round(st.hull) + "%", true);
+      say(RADIO_LINES.bird);
+      unlockFeat(11);
+    }
+  }
+  // --- gate approach: the ring grows, then judges the swath ---
+  if (st.phase === "work") {
+    st.gateZ -= dt * st.speed / 1500;
+    if (st.gateZ <= 0.02) {
+      const laneErr = Math.abs(st.lane - st.gateLane);
+      const centre = laneErr < 0.22;
+      const aimedUpwind = st.lane < st.gateLane - 0.05;
+      if (centre && (st.spraying || st.tank <= 0)) {
+        st.centreGates++; st.cleanRows++;
+        st.combo++; st.bestCombo = Math.max(st.bestCombo, st.combo);
+        const pts = 75 * st.combo;
+        st.score += pts;
+        banner(`CLEAN SWATH ×${st.combo}  +${pts}`);
+        say(st.combo >= 4 ? RADIO_LINES.clean : RADIO_LINES.gate);
+        if (aimedUpwind) { st.driftBonus++; }
+        if (st.combo === 1) unlockFeat(0);
+      } else {
+        if (st.combo >= 4) banner("SWATH BROKEN - COMBO LOST", true);
+        else banner(centre ? "GATE DRY - SPRAY THROUGH IT" : "GATE MISSED", true);
+        st.combo = 0;
+        say(RADIO_LINES.drift);
+      }
+      st.gatesDone++;
+      st.checklist[1].label = `Centre gates ${st.centreGates}/${sortie.gates}`;
+      st.checklist[1].done = st.centreGates >= sortie.gates - 1;
+      if (st.cleanRows >= Math.ceil(sortie.gates * 0.6)) st.checklist[0].done = true;
+      if (st.combo >= 4) st.checklist[2].done = true;
+      st.gate++;
+      st.gateZ = 0.92;
+      st.gateLane = clamp(st.gateLane + (Math.random() - 0.5) * 1.1, -0.85, 0.85);
+      if (st.gate > sortie.gates) {
+        st.phase = "land";
+        banner("ROWS DONE - LAND RWY 27");
+        say(RADIO_LINES.land);
+        st.decision = {
+          title: "ON FINAL RWY 27",
+          options: [
+            { label: "LAND", detail: "sink + centreline graded", color: "#268034" },
+            { label: "GO AROUND", detail: "one more circuit, fuel burns", color: "#c0392b" },
+          ],
+        };
+      }
+    }
+  }
+  // --- tank bingo decision, once per sortie ---
+  if (!st.decision && st.phase === "work" && st.tank < 20 && st.tank > 0 && !st.bingoShown) {
+    st.bingoShown = true;
+    say(RADIO_LINES.bingo);
+    st.decision = {
+      title: "TANK BINGO " + Math.round(st.tank) + "%",
+      options: [
+        { label: "REFILL", detail: "strip 0.6 NM · safe, +time", color: "#268034" },
+        { label: "PUSH ON", detail: "finish rows · +900 pts", color: "#c0392b" },
+      ],
+    };
+  }
+  // --- landing phase: descend to the strip, grade the touchdown ---
+  if (st.phase === "land") {
+    st.papi = st.alt > 420 ? 1 : st.alt > 300 ? 2 : st.alt > 190 ? 3 : 4;
+    st.centreErr = Math.round(Math.abs(st.lane) * 26);
+    st.gradePreview = st.centreErr < 6 && st.speed < 86 ? "Greaser"
+      : st.centreErr < 14 ? "Firm" : "Rough";
+    if (st.alt <= 46) {
+      st.landingGrade = st.gradePreview;
+      st.checklist[3].done = true;
+      if (st.deadstick) unlockFeat(13);
+      finishSortie(false);
+    }
+  }
+  if (st.fuel <= 0 && !st.deadstick) {
+    st.deadstick = true;
+    banner("FUEL EMPTY - DEAD-STICK", true);
+  }
+}
+
+function chooseDecision(i) {
+  if (!st.decision) return;
+  const label = st.decision.options[i].label;
+  st.decision = null;
+  if (label === "REFILL") {
+    st.tank = 100 * st.plane.tank;
+    st.locustEta = Math.max(20, st.locustEta - 18);
+    banner("REFILLED - BACK TO THE ROWS");
+    say(RADIO_LINES.refill);
+    unlockFeat(6);
+  } else if (label === "PUSH ON") {
+    st.score += 900;
+    banner("PUSH ON +900 - MAKE IT COUNT");
+    say(RADIO_LINES.push);
+    unlockFeat(7);
+  } else if (label === "GO AROUND") {
+    st.fuel = Math.max(0, st.fuel - 9);
+    st.alt = 420;
+    banner("GO AROUND - CIRCUIT AGAIN", true);
+    st.decision = {
+      title: "ON FINAL RWY 27",
+      options: [
+        { label: "LAND", detail: "sink + centreline graded", color: "#268034" },
+        { label: "GO AROUND", detail: "fuel is burning", color: "#c0392b" },
+      ],
+    };
+  } else if (label === "LAND") {
+    banner("COMMITTED - GREASE IT IN");
+    say(RADIO_LINES.land);
+  }
+}
+
+function drawFly() {
+  drawWorld(x, world, st, st.t);
+  // gate ring ahead, growing as it approaches
+  if (st.phase === "work") {
+    const pr = project(st.gateLane, st.gateZ, st.camX);
+    const gy = pr.y - 300 * pr.scale + 6;
+    const gr = 30 + (1 - st.gateZ) * 128;
+    const glow = x.createRadialGradient(pr.x, gy, gr * 0.55, pr.x, gy, gr * 1.3);
+    glow.addColorStop(0, "rgba(255,220,120,0)");
+    glow.addColorStop(0.78, "rgba(255,205,90,.30)");
+    glow.addColorStop(1, "rgba(255,205,90,0)");
+    x.fillStyle = glow;
+    x.beginPath(); x.arc(pr.x, gy, gr * 1.3, 0, 7); x.fill();
+    x.strokeStyle = "#ffffff"; x.lineWidth = 6;
+    x.beginPath(); x.arc(pr.x, gy, gr + 12, 0, 7); x.stroke();
+    const rg = x.createLinearGradient(pr.x - gr, gy - gr, pr.x + gr, gy + gr);
+    rg.addColorStop(0, "#ffe89a"); rg.addColorStop(0.55, "#f5b93e"); rg.addColorStop(1, "#b97a14");
+    x.strokeStyle = rg; x.lineWidth = 19;
+    x.beginPath(); x.arc(pr.x, gy, gr, 0, 7); x.stroke();
+    // guide line from nose to gate
+    x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 3; x.setLineDash([10, 12]);
+    x.beginPath(); x.moveTo(640 + st.lane * 300 + 150, 470); x.lineTo(pr.x, gy + gr * 0.6);
+    x.stroke(); x.setLineDash([]);
+    rr(x, pr.x - 118, gy - gr - 58, 236, 40, 20, "rgba(10,40,50,.9)", "#ffcd6e");
+    txt(x, `GATE ${Math.min(st.gate, st.sortie.gates)}/${st.sortie.gates} · ${Math.round(st.gateZ * 480)} M`,
+      pr.x, gy - gr - 31, 20, "#fff3d6", "center");
+  }
+  // ghost swath: where the plume will land, offset by drift
+  const planePx = 640 + st.lane * 300;
+  const planePy = 520 - (st.alt - 300) * 0.22;
+  x.strokeStyle = "rgba(255,255,255,.92)"; x.lineWidth = 4; x.setLineDash([15, 11]);
+  x.beginPath();
+  x.ellipse(planePx + st.driftM * 4.4, 668, 190, 34, 0, 0, 7);
+  x.stroke(); x.setLineDash([]);
+  rr(x, planePx + st.driftM * 4.4 - 128, 690, 256, 0.1, 1, null, null);
+  // spray plume particles, bending downwind
+  for (const p of st.parts) {
+    const pg = x.createRadialGradient(p.x, p.y, 2, p.x, p.y, p.r);
+    pg.addColorStop(0, `rgba(245,255,248,${0.5 * p.life})`);
+    pg.addColorStop(1, "rgba(220,255,235,0)");
+    x.fillStyle = pg;
+    x.beginPath(); x.ellipse(p.x, p.y, p.r * 1.7, p.r * 0.55, 0, 0, 7); x.fill();
+  }
+  if (st.camera === "cockpit") {
+    drawCockpit(x, st, st.t);
+  } else {
+    drawBiplane(x, planePx, planePy + 26, 0.80, st.bank, st.pitch, st.plane, st.spraying);
+    // speed streaks: forward motion you can feel
+    x.strokeStyle = "rgba(255,255,255,.5)"; x.lineWidth = 4; x.lineCap = "round";
+    for (let i = 0; i < 22; i++) {
+      const sx = ((i * 173 + st.t * st.speed * 7) % 1450) - 80;
+      const sy = 150 + ((i * 97) % 520);
+      const len = 26 + st.speed * 0.5;
+      x.beginPath(); x.moveTo(sx, sy); x.lineTo(sx - len, sy + len * 0.18); x.stroke();
+    }
+  }
+  // ghost-swath label pill, clear of the banner
+  if (st.camera !== "cockpit") {
+    rr(x, 952, 656, 310, 40, 20, "rgba(255,246,220,.94)", "#268034");
+    txt(x, `GHOST SWATH · DRIFT +${st.driftM} M →`, 1107, 682, 18, "#0a4628", "center");
+    rr(x, 556, 606, 168, 36, 18, "rgba(10,40,50,.9)", "#ffcd6e");
+    txt(x, "SCORE " + st.score, 640, 630, 20, "#ffcd6e", "center");
+  }
+  drawTopHud(x, st);
+  drawMinimap(x, st, world);
+  if (st.camera !== "cockpit") {
+    drawQuestPanel(x, st);
+    drawDecisionCard(x, st);
+    drawRadio(x, st);
+  }
+  drawBanner(x, st);
+  if (st.stalled) txt(x, "⚠ STALL", 640, 196, 44, "#c0392b", "center");
+  drawDashboard(x, st);
+  if (st.paused) {
+    rr(x, 440, 300, 400, 130, 20, "rgba(10,32,44,.96)", "#d8b25e");
+    txt(x, "PAUSED", 640, 356, 40, "#fff3d6", "center");
+    txt(x, "P resume · H controls · M map", 640, 396, 20, "#ffcd6e", "center");
+  }
+  if (st.showGuide) drawControlGuide(x, "CONTROLS");
+}
+
+function draw() {
+  x.clearRect(0, 0, VIEW.w, VIEW.h);
+  if (st.screen === "title") drawTitle(x, st, st.t, drawWorld, world);
+  else if (st.screen === "hangar") drawHangar(x, st, st.t);
+  else if (st.screen === "feats") drawFeatsScreen(x, st);
+  else if (st.screen === "settings") drawSettings(x, st);
+  else if (st.screen === "map") drawSeasonMap(x, st, st.t);
+  else if (st.screen === "guide") {
+    drawWorld(x, world || makeWorld(SORTIES[st.sortieIndex]),
+      { ...st, sortie: SORTIES[st.sortieIndex], camX: 0, locustEta: 234 }, st.t);
+    drawControlGuide(x, `SORTIE ${st.sortieIndex + 1} · ${SORTIES[st.sortieIndex].name.toUpperCase()}`);
+  }
+  else if (st.screen === "fly") drawFly();
+  else if (st.screen === "debrief") drawDebrief(x, st);
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  step(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+
+function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+function beep(freq = 660) {
+  if (!st.sound) return;
+  try {
+    const ctx = beep.ctx || (beep.ctx = new AudioContext());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = freq; o.type = "triangle";
+    g.gain.setValueAtTime(0.08, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+    o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.17);
+  } catch (err) { /* sound is optional */ }
+}
+function goTo(screen) { st.fadeTo = screen; beep(520); }
+function selectMenu() {
+  const id = MENU_ITEMS[st.menuIndex].id;
+  beep(760);
+  if (id === "start") { resetSortie(); goTo("guide"); }
+  else if (id === "map") goTo("map");
+  else if (id === "hangar") goTo("hangar");
+  else if (id === "feats") goTo("feats");
+  else if (id === "guide") { resetSortie(); goTo("guide"); }
+  else if (id === "settings") goTo("settings");
+}
+addEventListener("keydown", e => {
+  keys[e.code] = true;
+  if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.code)) e.preventDefault();
+  if (st.screen === "title") {
+    if (e.code === "ArrowDown" || e.code === "KeyS") { st.menuIndex = (st.menuIndex + 1) % MENU_ITEMS.length; beep(440); }
+    if (e.code === "ArrowUp" || e.code === "KeyW") { st.menuIndex = (st.menuIndex + MENU_ITEMS.length - 1) % MENU_ITEMS.length; beep(440); }
+    if (e.code === "Enter" || e.code === "Space") selectMenu();
+  } else if (st.screen === "hangar") {
+    if (e.code === "ArrowRight" || e.code === "KeyD") st.planeIndex = (st.planeIndex + 1) % 3;
+    if (e.code === "ArrowLeft" || e.code === "KeyA") st.planeIndex = (st.planeIndex + 2) % 3;
+    if (e.code === "Enter") { resetSortie(); goTo("guide"); }
+    if (e.code === "Escape") goTo("title");
+  } else if (st.screen === "feats") {
+    if (e.code === "Escape" || e.code === "Enter") goTo("title");
+  } else if (st.screen === "settings") {
+    if (e.code === "ArrowDown" || e.code === "KeyS") st.settingIndex = (st.settingIndex + 1) % 3;
+    if (e.code === "ArrowUp" || e.code === "KeyW") st.settingIndex = (st.settingIndex + 2) % 3;
+    if (["ArrowLeft", "ArrowRight", "KeyA", "KeyD", "Enter"].includes(e.code)) {
+      if (st.settingIndex === 0) st.sound = !st.sound;
+      if (st.settingIndex === 1) st.camera = st.camera === "chase" ? "cockpit" : "chase";
+      if (st.settingIndex === 2) st.mouseSteer = !st.mouseSteer;
+      beep(700);
+    }
+    if (e.code === "Escape") goTo("title");
+  } else if (st.screen === "map") {
+    if (e.code === "ArrowRight" || e.code === "KeyD")
+      st.sortieIndex = Math.min(9, st.sortieIndex + 1);
+    if (e.code === "ArrowLeft" || e.code === "KeyA")
+      st.sortieIndex = Math.max(0, st.sortieIndex - 1);
+    if (e.code === "ArrowDown" || e.code === "KeyS")
+      st.planeIndex = (st.planeIndex + 1) % 3;
+    if (e.code === "ArrowUp" || e.code === "KeyW")
+      st.planeIndex = (st.planeIndex + 2) % 3;
+    if (e.code === "Enter") { resetSortie(); st.screen = "guide"; }
+    if (e.code === "KeyH") { resetSortie(); st.screen = "guide"; }
+    if (e.code === "Escape") goTo("title");
+  } else if (st.screen === "guide") {
+    if (e.code === "Enter" || e.code === "Space") st.screen = "fly";
+  } else if (st.screen === "fly") {
+    if (e.code === "KeyC") st.camera = st.camera === "chase" ? "cockpit" : "chase";
+    if (e.code === "KeyF") { st.flaps = !st.flaps; banner(st.flaps ? "FLAPS DOWN" : "FLAPS UP"); }
+    if (e.code === "KeyP") st.paused = !st.paused;
+    if (e.code === "KeyH") st.showGuide = !st.showGuide;
+    if (e.code === "KeyM") st.screen = "map";
+    if (e.code === "Digit1") chooseDecision(0);
+    if (e.code === "Digit2") chooseDecision(1);
+    if (st.showGuide && e.code === "Enter") st.showGuide = false;
+  } else if (st.screen === "debrief") {
+    if (e.code === "Enter") {
+      st.sortieIndex = Math.min(9, st.sortieIndex + 1);
+      resetSortie(); st.screen = "guide";
+    }
+    if (e.code === "KeyM") st.screen = "map";
+  }
+});
+addEventListener("keyup", e => { keys[e.code] = false; });
+cv.addEventListener("pointermove", e => {
+  const r = cv.getBoundingClientRect();
+  mouseX = (e.clientX - r.left) / r.width * VIEW.w;
+  mouseY = (e.clientY - r.top) / r.height * VIEW.h;
+  if (st.screen === "title") {
+    MENU_ITEMS.forEach((item, i) => {
+      const m = menuRect(i);
+      if (mouseX >= m.x && mouseX <= m.x + m.w && mouseY >= m.y && mouseY <= m.y + m.h)
+        st.menuIndex = i;
+    });
+  }
+});
+cv.addEventListener("pointerdown", () => {
+  mouseDown = true; cv.focus();
+  if (st.screen === "title") selectMenu();
+  else if (st.screen === "guide") st.screen = "fly";
+  else if (st.showGuide) st.showGuide = false;
+});
+addEventListener("pointerup", () => { mouseDown = false; });
+
+// Screenshot staging: ?shot=cover|map|cockpit|debrief renders a real
+// mid-game state of the game's own code for the entry screenshots.
+const shot = new URLSearchParams(location.search).get("shot");
+resetSortie(shot);
+if (shot === "cover") { st.screen = "fly"; st.camera = "chase"; st.shotFreeze = true; }
+else if (shot === "cockpit") { st.screen = "fly"; st.camera = "cockpit"; st.shotFreeze = true; }
+else if (shot === "debrief") { st.screen = "debrief"; }
+else if (shot === "map") { st.screen = "map"; }
+else st.screen = "title";
+cv.focus();
+requestAnimationFrame(frame);
