@@ -1,17 +1,27 @@
 // Pseudo-3D valley: patchwork ground plane plus props that spawn at
 // the horizon, grow as they approach, sweep past the camera and are
 // recycled. Nothing in the world stands still while you fly.
-import { shadeColor } from "./plane.js?v=9";
+import { shadeColor } from "./plane.js?v=10";
 
 export const VIEW = { w: 1280, h: 800, horizon: 372 };
 
-const FIELD = ["#8fce62", "#e8c85a", "#5fae4e", "#a8d86e", "#d9b84a", "#7cc24f"];
+const FIELD = ["#8fce62", "#e8c85a", "#5fae4e", "#a8d86e", "#d9b84a", "#7cc24f",
+  "#6fbf57", "#cfe06a", "#4f9e46", "#f0d06e"];
+// One valley, drawn the same in flight, on the minimap and on the
+// Season Map: slopes west+east, river down the middle, landmarks fixed.
+export const VALLEY = {
+  river: [[0.54,0],[0.47,0.22],[0.58,0.45],[0.46,0.68],[0.55,1]],
+  landmarks: [
+    { name:"RED BARN", u:0.28, v:0.24 }, { name:"SILO TOWER", u:0.82, v:0.30 },
+    { name:"HIVES", u:0.66, v:0.78 }, { name:"RWY 27", u:0.20, v:0.82 },
+  ],
+};
 const PROP_TYPES = ["tree", "tree", "barn", "silo", "windmill", "tree",
   "haystack", "house", "tree", "hive", "pole", "tree", "farmer", "crew"];
 
 export function makeWorld(sortie) {
   const props = [];
-  for (let i = 0; i < 46; i++) props.push(spawnProp(sortie, Math.random()));
+  for (let i = 0; i < 58; i++) props.push(spawnProp(sortie, Math.random()));
   // fixed landmarks on the approach: runway left, lake right
   props.push({ type: "runway", lane: -0.55, z: 0.62, seed: 3 });
   props.push({ type: "lake", lane: 0.85, z: 0.8, seed: 5 });
@@ -114,6 +124,9 @@ export function drawWorld(x, world, state, t) {
   // mountain layers, parallax opposite the bank
   mountainLayer(x, horizon + 6, 128, dawn ? "#5a6e8c" : "#7fae7a", state.camX * 26, 0);
   mountainLayer(x, horizon + 22, 88, dawn ? "#44586e" : "#5d9455", state.camX * 52, 2.1);
+  const haze = x.createLinearGradient(0, horizon - 70, 0, horizon + 46);
+  haze.addColorStop(0, "rgba(240,248,240,0)"); haze.addColorStop(1, "rgba(240,248,240,.5)");
+  x.fillStyle = haze; x.fillRect(0, horizon - 70, VIEW.w, 116);
   // patchwork ground plane
   const rows = 9;
   for (let row = 0; row < rows; row++) {
@@ -124,13 +137,36 @@ export function drawWorld(x, world, state, t) {
     for (let c = 0; c < 7; c++) {
       const X = (cc, yy) => VIEW.w / 2 - state.camX * ((yy - horizon) / 520 * 240)
         + (cc / 7 - 0.5) * VIEW.w * (0.5 + (yy - horizon) / 520 * 1.35);
-      x.fillStyle = FIELD[(row * 2 + c + Math.floor(world.distance / 46)) % 6];
+      x.fillStyle = FIELD[(row * 3 + c * 2 + Math.floor(world.distance / 46)) % 10];
       if (dawn) x.fillStyle = shadeColor("#7a9a5e", 0.75 + (c % 3) * 0.14);
       x.beginPath();
       x.moveTo(X(c, y0), y0); x.lineTo(X(c + 1, y0), y0);
       x.lineTo(X(c + 1, y1), y1); x.lineTo(X(c, y1), y1);
       x.closePath(); x.fill();
-      x.strokeStyle = "rgba(50,95,42,.5)"; x.lineWidth = 2; x.stroke();
+      // crop rows inside the plot, converging to the horizon and
+      // flowing past with speed; alternate plots run crosswise
+      x.save(); x.clip();
+      const depth = (y1 - horizon) / 520;
+      x.strokeStyle = (row + c) % 2 ? "rgba(38,92,36,.34)" : "rgba(255,250,210,.30)";
+      x.lineWidth = Math.max(1, depth * 5);
+      const nRows = 7;
+      for (let k = 1; k < nRows; k++) {
+        const f = k / nRows;
+        x.beginPath();
+        if ((row * 7 + c) % 3 === 0) { // crosswise rows
+          const yy = y0 + (y1 - y0) * f;
+          x.moveTo(X(c, yy), yy); x.lineTo(X(c + 1, yy), yy);
+        } else { // lengthwise rows toward horizon
+          x.moveTo(X(c + f, y0), y0); x.lineTo(X(c + f, y1), y1);
+        }
+        x.stroke();
+      }
+      x.restore();
+      x.strokeStyle = "rgba(50,95,42,.55)"; x.lineWidth = 2;
+      x.beginPath();
+      x.moveTo(X(c, y0), y0); x.lineTo(X(c + 1, y0), y0);
+      x.lineTo(X(c + 1, y1), y1); x.lineTo(X(c, y1), y1);
+      x.closePath(); x.stroke();
     }
   }
   // winding river splitting the valley toward the horizon
@@ -140,7 +176,7 @@ export function drawWorld(x, world, state, t) {
       + Math.sin(d * 5.2 - world.distance * 0.004) * 130 * d;
   };
   x.lineCap = "round";
-  for (const [wMul, col] of [[1, "#2f8fc4"], [0.72, "#4fb6d9"], [0.34, "#a8e4f7"]]) {
+  for (const [wMul, col] of [[1.34, "#e3cf9a"], [1.12, "#7fae5e"], [1, "#2f8fc4"], [0.72, "#4fb6d9"], [0.34, "#a8e4f7"]]) {
     x.strokeStyle = col;
     x.beginPath();
     for (let yy = horizon + 4; yy <= VIEW.h + 30; yy += 22) {
@@ -151,6 +187,60 @@ export function drawWorld(x, world, state, t) {
       x.stroke(); x.beginPath(); x.moveTo(rx, yy);
     }
     x.stroke();
+  }
+  // valley slopes framing the flight path: terraced green shoulders
+  // left and right, parallax with the camera, pines on the benches
+  for (const side of [-1, 1]) {
+    for (let band = 0; band < 3; band++) {
+      const inset = band * 92;
+      const topY = horizon - 26 - band * 34;
+      const edge = (yy) => {
+        const d = (yy - horizon) / 520;
+        return VIEW.w / 2 + side * (235 + d * 520 - inset * (0.35 + d))
+          - state.camX * d * 200;
+      };
+      const g2 = x.createLinearGradient(0, topY, 0, VIEW.h);
+      g2.addColorStop(0, ["#6fae5e","#58954e","#437c3e"][band]);
+      g2.addColorStop(1, ["#4c8a44","#3c7438","#2f6030"][band]);
+      x.fillStyle = g2;
+      x.beginPath();
+      x.moveTo(side < 0 ? -80 : VIEW.w + 80, topY + 60);
+      for (let yy = horizon; yy <= VIEW.h + 40; yy += 46) {
+        const wob = Math.sin(yy * 0.012 + band * 2 + world.distance * 0.002) * 26;
+        x.lineTo(edge(yy) + side * wob, yy);
+      }
+      x.lineTo(side < 0 ? -80 : VIEW.w + 80, VIEW.h + 40);
+      x.closePath(); x.fill();
+      // terrace lines flowing down the slope
+      x.strokeStyle = "rgba(30,70,32,.35)"; x.lineWidth = 2;
+      for (let k = 0; k < 5; k++) {
+        const off = ((k / 5 + world.scroll * 0.22 + band * 0.13) % 1);
+        const yy = horizon + Math.pow(off, 1.6) * (VIEW.h - horizon + 60);
+        x.beginPath(); x.moveTo(edge(yy), yy);
+        x.lineTo(side < 0 ? -80 : VIEW.w + 80, yy + 26); x.stroke();
+      }
+      // pines dotted on this bench
+      for (let i = 0; i < 16; i++) {
+        const zz = ((i * 0.618 + band * 0.37 + world.scroll * 0.16) % 1);
+        const yy = horizon + Math.pow(zz, 1.7) * (VIEW.h - horizon + 40);
+        const px3 = edge(yy) + side * (24 + (i * 53) % 130) * (0.3 + zz);
+        if (px3 < -24 || px3 > VIEW.w + 24) continue;
+        const u2 = 4 + zz * zz * 34;
+        x.fillStyle = band === 2 ? "#24582e" : "#2f6e3d";
+        x.beginPath();
+        x.moveTo(px3, yy - u2 * 2); x.lineTo(px3 - u2 * 0.6, yy);
+        x.lineTo(px3 + u2 * 0.6, yy); x.closePath(); x.fill();
+      }
+    }
+  }
+  // cloud shadows drifting across the fields
+  for (let i = 0; i < 4; i++) {
+    const sx = ((i * 431 + t * 26 - state.camX * 160) % 1600 + 1600) % 1600 - 180;
+    const sy = horizon + 90 + (i % 3) * 130;
+    const sg = x.createRadialGradient(sx, sy, 10, sx, sy, 190);
+    sg.addColorStop(0, "rgba(28,58,40,.20)"); sg.addColorStop(1, "rgba(28,58,40,0)");
+    x.fillStyle = sg;
+    x.beginPath(); x.ellipse(sx, sy, 210, 52, -0.08, 0, 7); x.fill();
   }
   // distant pine clusters scattered by depth along the valley
   for (let i = 0; i < 42; i++) {
@@ -242,7 +332,7 @@ function placeLabel(x, px, py, s, text) {
 }
 
 function drawProp(x, p, px, py, s, t, state) {
-  const u = 46 * s; // one prop unit at this depth
+  const u = 46 * Math.min(s, 1.35); // one prop unit, capped near camera
   x.fillStyle = "rgba(0,0,0,.20)";
   x.beginPath(); x.ellipse(px + u * 0.35, py + 4, u * 1.15, u * 0.2, 0, 0, 7); x.fill();
   switch (p.type) {

@@ -1,7 +1,8 @@
 // Season map (scale proof), cockpit view, debrief with 24 feats.
-import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=9";
-import { rr, txt, woodPanel, keycap } from "./hud.js?v=9";
-import { drawBiplane } from "./plane.js?v=9";
+import { SORTIES, BIPLANES, REFIT_SLOTS, FEATS, FEAT_ICONS } from "./data.js?v=10";
+import { rr, txt, woodPanel, keycap } from "./hud.js?v=10";
+import { drawBiplane } from "./plane.js?v=10";
+import { VALLEY } from "./world.js?v=10";
 
 export function drawSeasonMap(x, st, t) {
   // valley from above: patchwork, river, locust shadow in the west
@@ -15,18 +16,39 @@ export function drawSeasonMap(x, st, t) {
     x.strokeStyle = "rgba(50,95,42,.5)"; x.lineWidth = 2;
     x.strokeRect(24 + i * 74, 128 + j * 56, 74, 56);
   }
+  // valley slopes west+east framing the patchwork, as in flight
+  for (const side of [-1, 1]) for (let band = 0; band < 3; band++) {
+    x.fillStyle = ["#6fae5e","#58954e","#437c3e"][band];
+    const bx = side < 0 ? 24 : 764 - (band + 1) * 22;
+    x.beginPath(); x.moveTo(bx, 128);
+    for (let yy = 128; yy <= 520; yy += 44)
+      x.lineTo(bx + (side < 0 ? 1 : -1) * ((band + 1) * 22 + Math.sin(yy * 0.02 + band * 2) * 9), yy);
+    x.lineTo(bx, 520); x.closePath(); x.fill();
+    x.fillStyle = "#2f6e3d";
+    for (let i = 0; i < 14; i++) {
+      const ty = 150 + ((i * 67 + band * 31) % 350);
+      const tx = bx + (side < 0 ? 1 : -1) * (8 + (i * 29) % ((band + 1) * 19));
+      x.beginPath(); x.moveTo(tx, ty - 13); x.lineTo(tx - 7, ty + 5);
+      x.lineTo(tx + 7, ty + 5); x.closePath(); x.fill();
+    }
+  }
+  // river: same winding course as terrain + minimap (VALLEY.river)
   x.lineCap = "round";
-  for (const [w2, col] of [[26, "#2f8fc4"], [18, "#4fb6d9"], [8, "#a8e4f7"]]) {
-    x.strokeStyle = col; x.lineWidth = w2;
-    x.beginPath(); x.moveTo(700, 528);
-    x.bezierCurveTo(540, 440, 760, 360, 600, 268);
-    x.bezierCurveTo(500, 210, 640, 170, 612, 124);
+  for (const [w2, col] of [[34, "#e3cf9a"], [26, "#2f8fc4"], [18, "#4fb6d9"], [8, "#a8e4f7"]]) {
+    x.strokeStyle = col; x.lineWidth = w2; x.beginPath();
+    const pts = VALLEY.river.map(([u, v]) => [24 + u * 740, 128 + v * 392]);
+    x.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const mxp = (pts[i][0] + pts[i + 1][0]) / 2, myp = (pts[i][1] + pts[i + 1][1]) / 2;
+      x.quadraticCurveTo(pts[i][0], pts[i][1], mxp, myp);
+    }
+    x.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
     x.stroke();
   }
   x.strokeStyle = "#d8b25e"; x.lineWidth = 5;
   x.beginPath(); x.roundRect(24, 128, 740, 392, 18); x.stroke();
-  for (const [lx, ly, lab] of [[238, 196, "RED BARN"], [470, 452, "HIVES"],
-                               [150, 470, "RWY 27"], [676, 210, "SILO TOWER"]]) {
+  for (const lm of VALLEY.landmarks) {
+    const lx = 24 + lm.u * 740, ly = 128 + lm.v * 392, lab = lm.name;
     x.font = "700 13px Fredoka, Arial, sans-serif"; x.textAlign = "center";
     x.fillStyle = "rgba(10,32,44,.6)";
     const w3 = x.measureText(lab).width + 16;

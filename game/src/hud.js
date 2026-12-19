@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW } from "./world.js?v=9";
+import { VIEW, VALLEY } from "./world.js?v=10";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -130,8 +130,32 @@ export function drawMinimap(x, st, world) {
     x.fillRect(fx, fy, 32, 32);
     x.strokeStyle = "rgba(50,95,42,.5)"; x.lineWidth = 1.5; x.strokeRect(fx, fy, 32, 32);
   }
-  x.strokeStyle = "#4fb6d9"; x.lineWidth = 11;
-  x.beginPath(); x.moveTo(mx - 58, my + 66); x.quadraticCurveTo(mx + 8, my, mx + 52, my - 66); x.stroke();
+  // valley slopes west+east, same shoulders as in flight
+  for (const side of [-1, 1]) for (let band = 0; band < 3; band++) {
+    x.fillStyle = ["#6fae5e","#58954e","#437c3e"][band];
+    const bx = side < 0 ? mx - 100 : mx + 100 - (band + 1) * 13;
+    x.beginPath();
+    x.moveTo(bx, my - 84);
+    for (let yy = -84; yy <= 84; yy += 24)
+      x.lineTo(bx + (side < 0 ? 1 : -1) * ((band + 1) * 13 + Math.sin(yy * 0.05 + band) * 4), my + yy);
+    x.lineTo(bx, my + 84); x.closePath(); x.fill();
+  }
+  // river: the same winding course as the terrain (VALLEY.river)
+  x.lineCap = "round";
+  for (const [w2, col] of [[15, "#e3cf9a"], [11, "#4fb6d9"], [5, "#a8e4f7"]]) {
+    x.strokeStyle = col; x.lineWidth = w2; x.beginPath();
+    VALLEY.river.forEach(([u, v], i) => {
+      const rx = mx - 100 + u * 200, ry = my - 84 + v * 168;
+      i ? x.lineTo(rx, ry) : x.moveTo(rx, ry);
+    });
+    x.stroke();
+  }
+  // landmarks at their fixed valley spots
+  for (const lm of VALLEY.landmarks) {
+    const lx = mx - 100 + lm.u * 200, ly = my - 84 + lm.v * 168;
+    x.fillStyle = "#ffd76e"; x.strokeStyle = "#7c4a00"; x.lineWidth = 1.5;
+    x.beginPath(); x.arc(lx, ly, 3.4, 0, 7); x.fill(); x.stroke();
+  }
   // locust front advancing from the west
   const front = 1 - st.locustEta / 240;
   const locX = mx - R + front * 110;
