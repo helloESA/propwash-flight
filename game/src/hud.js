@@ -1,6 +1,6 @@
 // HUD: cockpit-material panels (wood, brass, paper), instrument cards,
 // functional minimap, quest checklist, decision card, radio, keycap guide.
-import { VIEW, VALLEY } from "./world.js?v=12";
+import { VIEW, VALLEY } from "./world.js?v=13";
 
 export function rr(x, a, b, w, h, r, fill, stroke) {
   x.beginPath(); x.roundRect(a, b, w, h, r);
@@ -81,149 +81,136 @@ export function drawControlGuide(x, title) {
 }
 
 export function drawTopHud(x, st) {
-  // name plate
-  woodPanel(x, 18, 16, 356, 80);
-  x.strokeStyle = "#ffcd6e"; x.lineWidth = 5;
-  x.beginPath(); x.arc(60, 56, 26, 0, 7); x.stroke();
-  // prop + flower ornament beside the wordmark (logo variant A)
-  x.strokeStyle = "#ffcd6e"; x.lineWidth = 4; x.lineCap = "round";
-  x.beginPath(); x.moveTo(60, 34); x.lineTo(60, 78); x.stroke();
-  x.beginPath(); x.moveTo(42, 56); x.lineTo(78, 56); x.stroke();
-  x.fillStyle = "#ff8a5a"; x.beginPath(); x.arc(60, 56, 7, 0, 7); x.fill();
-  txtFit(x, "PROPWASH", 100, 54, 34, "#fff3d6", "left", 258, 18);
-  txtFit(x, "LAST SEASON · VALLEY 7", 102, 80, 15, "#ffcd6e", "left", 256, 10);
-  // wind instrument card: one wood/brass panel, drift is the hero number
-  woodPanel(x, 424, 12, 432, 124);
-  const cx = 492, cy = 74;
-  const cg = x.createRadialGradient(cx - 14, cy - 16, 8, cx, cy, 50);
+  // One compact wind card top-centre. No logo nameplate in flight: the
+  // scene (plane + ring + terrain) is the focus, HUD just frames it.
+  woodPanel(x, 452, 14, 376, 98);
+  const cx = 510, cy = 63;
+  const cg = x.createRadialGradient(cx - 10, cy - 12, 6, cx, cy, 38);
   cg.addColorStop(0, "#27536e"); cg.addColorStop(1, "#081826");
-  x.fillStyle = cg; x.beginPath(); x.arc(cx, cy, 48, 0, 7); x.fill();
-  x.strokeStyle = "#d8b25e"; x.lineWidth = 6; x.stroke();
+  x.fillStyle = cg; x.beginPath(); x.arc(cx, cy, 37, 0, 7); x.fill();
+  x.strokeStyle = "#d8b25e"; x.lineWidth = 5; x.stroke();
   for (let a = 0; a < 360; a += 30) {
     const r = a * Math.PI / 180, major = a % 90 === 0;
     x.strokeStyle = major ? "#fff3d6" : "rgba(255,243,214,.45)";
     x.lineWidth = major ? 3 : 2;
     x.beginPath();
-    x.moveTo(cx + (major ? 36 : 40) * Math.cos(r), cy + (major ? 36 : 40) * Math.sin(r));
-    x.lineTo(cx + 44 * Math.cos(r), cy + 44 * Math.sin(r));
+    x.moveTo(cx + (major ? 27 : 30) * Math.cos(r), cy + (major ? 27 : 30) * Math.sin(r));
+    x.lineTo(cx + 34 * Math.cos(r), cy + 34 * Math.sin(r));
     x.stroke();
   }
   for (const [lab, a] of [["N", -90], ["E", 0], ["S", 90], ["W", 180]]) {
     const r = a * Math.PI / 180;
-    txt(x, lab, cx + 27 * Math.cos(r), cy + 27 * Math.sin(r) + 5, 14, "#ffcd6e", "center");
+    txt(x, lab, cx + 20 * Math.cos(r), cy + 20 * Math.sin(r) + 4, 11, "#ffcd6e", "center");
   }
   // wind arrow (cyan): blows FROM 250 deg, arrow points where it pushes spray
   const wr = (250 + 180 - 90) * Math.PI / 180;
-  x.strokeStyle = "#5ad2f0"; x.fillStyle = "#5ad2f0"; x.lineWidth = 4; x.lineCap = "round";
+  x.strokeStyle = "#5ad2f0"; x.fillStyle = "#5ad2f0"; x.lineWidth = 3.5; x.lineCap = "round";
   x.beginPath();
-  x.moveTo(cx - 30 * Math.cos(wr), cy - 30 * Math.sin(wr));
-  x.lineTo(cx + 22 * Math.cos(wr), cy + 22 * Math.sin(wr));
+  x.moveTo(cx - 23 * Math.cos(wr), cy - 23 * Math.sin(wr));
+  x.lineTo(cx + 16 * Math.cos(wr), cy + 16 * Math.sin(wr));
   x.stroke();
   x.beginPath();
-  x.moveTo(cx + 32 * Math.cos(wr), cy + 32 * Math.sin(wr));
-  x.lineTo(cx + 20 * Math.cos(wr - 0.42), cy + 20 * Math.sin(wr - 0.42));
-  x.lineTo(cx + 20 * Math.cos(wr + 0.42), cy + 20 * Math.sin(wr + 0.42));
+  x.moveTo(cx + 25 * Math.cos(wr), cy + 25 * Math.sin(wr));
+  x.lineTo(cx + 15 * Math.cos(wr - 0.42), cy + 15 * Math.sin(wr - 0.42));
+  x.lineTo(cx + 15 * Math.cos(wr + 0.42), cy + 15 * Math.sin(wr + 0.42));
   x.closePath(); x.fill();
-  // heading needle (slim, red tip + cream tail), labelled HDG in the card
+  // heading needle (slim, red tip + cream tail)
   const nr = (st.heading - 90) * Math.PI / 180;
   x.fillStyle = "#ff5a3c";
   x.beginPath();
-  x.moveTo(cx + 40 * Math.cos(nr), cy + 40 * Math.sin(nr));
-  x.lineTo(cx + 7 * Math.cos(nr - 0.30), cy + 7 * Math.sin(nr - 0.30));
-  x.lineTo(cx + 7 * Math.cos(nr + 0.30), cy + 7 * Math.sin(nr + 0.30));
+  x.moveTo(cx + 31 * Math.cos(nr), cy + 31 * Math.sin(nr));
+  x.lineTo(cx + 6 * Math.cos(nr - 0.30), cy + 6 * Math.sin(nr - 0.30));
+  x.lineTo(cx + 6 * Math.cos(nr + 0.30), cy + 6 * Math.sin(nr + 0.30));
   x.closePath(); x.fill();
   x.fillStyle = "#fff3d6";
   x.beginPath();
-  x.moveTo(cx - 24 * Math.cos(nr), cy - 24 * Math.sin(nr));
-  x.lineTo(cx + 7 * Math.cos(nr - 0.30), cy + 7 * Math.sin(nr - 0.30));
-  x.lineTo(cx + 7 * Math.cos(nr + 0.30), cy + 7 * Math.sin(nr + 0.30));
+  x.moveTo(cx - 18 * Math.cos(nr), cy - 18 * Math.sin(nr));
+  x.lineTo(cx + 6 * Math.cos(nr - 0.30), cy + 6 * Math.sin(nr - 0.30));
+  x.lineTo(cx + 6 * Math.cos(nr + 0.30), cy + 6 * Math.sin(nr + 0.30));
   x.closePath(); x.fill();
-  x.fillStyle = "#d8b25e"; x.beginPath(); x.arc(cx, cy, 6, 0, 7); x.fill();
+  x.fillStyle = "#d8b25e"; x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill();
   x.strokeStyle = "#785828"; x.lineWidth = 2; x.stroke();
-  // right side of the card: DRIFT hero, wind, heading + flaps pills
+  // DRIFT hero + aim arrow; wind / heading / flaps share one quiet row
   const rx = 562;
-  txt(x, "DRIFT", rx, 44, 15, "#ffcd6e");
-  txtFit(x, `+${st.driftM} M`, rx, 84, 42, "#8dff9a", "left", 150, 20);
-  // bold aim-upwind arrow: spray drifts right, so aim left
-  x.strokeStyle = "#8dff9a"; x.fillStyle = "#8dff9a"; x.lineWidth = 7; x.lineCap = "round";
-  x.beginPath(); x.moveTo(806, 70); x.lineTo(742, 70); x.stroke();
+  txt(x, "DRIFT", rx, 38, 13, "#ffcd6e");
+  txtFit(x, `+${st.driftM} M`, rx, 72, 36, "#8dff9a", "left", 128, 18);
+  txtFit(x, "AIM UPWIND", 798, 38, 14, "#8dff9a", "right", 130, 10);
+  x.strokeStyle = "#8dff9a"; x.fillStyle = "#8dff9a"; x.lineWidth = 6; x.lineCap = "round";
+  x.beginPath(); x.moveTo(800, 58); x.lineTo(748, 58); x.stroke();
   x.beginPath();
-  x.moveTo(726, 70); x.lineTo(748, 56); x.lineTo(748, 84);
+  x.moveTo(734, 58); x.lineTo(754, 46); x.lineTo(754, 70);
   x.closePath(); x.fill();
-  txtFit(x, "AIM UPWIND", 838, 48, 16, "#8dff9a", "right", 150, 10);
-  txtFit(x, `WIND 250° ${st.windKt}KT`, rx, 108, 16, "#bfe9f7", "left", 132, 10);
-  // heading pill (brass on dark, same material as the dial)
-  rr(x, 700, 92, 62, 30, 15, "rgba(8,24,38,.92)", "#d8b25e");
-  txt(x, "HDG", 731, 104, 11, "#ffcd6e", "center");
-  txtFit(x, Math.round(st.heading) + "°", 731, 119, 17, "#ffffff", "center", 54, 10);
-  // flaps pill: lit amber when down, dim when up
-  rr(x, 770, 92, 68, 30, 15, st.flaps ? "#ffb020" : "rgba(8,24,38,.92)",
+  txtFit(x, `WIND 250° ${st.windKt}KT`, rx, 98, 14, "#bfe9f7", "left", 118, 10);
+  rr(x, 688, 82, 58, 24, 12, "rgba(8,24,38,.92)", "#d8b25e");
+  txtFit(x, "HDG " + Math.round(st.heading) + "°", 717, 99, 14, "#ffffff", "center", 52, 10);
+  rr(x, 752, 82, 60, 24, 12, st.flaps ? "#ffb020" : "rgba(8,24,38,.92)",
     st.flaps ? "#fff3d6" : "#8a97a2");
-  txt(x, "FLAPS", 804, 104, 11, st.flaps ? "#5c3a00" : "#c8b490", "center");
-  txt(x, st.flaps ? "DOWN" : "UP", 804, 119, 16, st.flaps ? "#342412" : "#ffffff", "center");
+  txtFit(x, st.flaps ? "FLAPS DN" : "FLAPS UP", 782, 99, 12,
+    st.flaps ? "#342412" : "#c8b490", "center", 54, 10);
 }
 
 export function drawMinimap(x, st, world) {
-  const mx = 1152, my = 102, R = 84;
+  // Compact map, top-right. Locust ETA lives in its footer strip;
+  // no separate pills hanging off it.
+  const mx = 1178, my = 85, W = 172, H = 142, L = mx - W / 2, T = my - H / 2;
   x.save();
-  x.beginPath(); x.roundRect(mx - 100, my - 84, 200, 168, 18); x.clip();
+  x.beginPath(); x.roundRect(L, T, W, H, 16); x.clip();
   const cols = ["#8fce62", "#e8c85a", "#5fae4e", "#a8d86e"];
-  for (let i = 0; i < 5; i++) for (let j = 0; j < 5; j++) {
+  for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) {
     x.fillStyle = cols[(i * 2 + j) % 4];
-    const fx = mx - R + i * 32 - ((world.distance * 0.14) % 32);
-    const fy = my - R + j * 32 - ((world.distance * 0.3) % 32);
+    const fx = L - 14 + i * 32 - ((world.distance * 0.14) % 32);
+    const fy = T - 14 + j * 32 - ((world.distance * 0.3) % 32);
     x.fillRect(fx, fy, 32, 32);
     x.strokeStyle = "rgba(50,95,42,.5)"; x.lineWidth = 1.5; x.strokeRect(fx, fy, 32, 32);
   }
   // valley slopes west+east, same shoulders as in flight
   for (const side of [-1, 1]) for (let band = 0; band < 3; band++) {
     x.fillStyle = ["#6fae5e","#58954e","#437c3e"][band];
-    const bx = side < 0 ? mx - 100 : mx + 100 - (band + 1) * 13;
+    const bx = side < 0 ? L : L + W - (band + 1) * 11;
     x.beginPath();
-    x.moveTo(bx, my - 84);
-    for (let yy = -84; yy <= 84; yy += 24)
-      x.lineTo(bx + (side < 0 ? 1 : -1) * ((band + 1) * 13 + Math.sin(yy * 0.05 + band) * 4), my + yy);
-    x.lineTo(bx, my + 84); x.closePath(); x.fill();
+    x.moveTo(bx, T);
+    for (let yy = 0; yy <= H; yy += 20)
+      x.lineTo(bx + (side < 0 ? 1 : -1) * ((band + 1) * 11 + Math.sin(yy * 0.06 + band) * 3), T + yy);
+    x.lineTo(bx, T + H); x.closePath(); x.fill();
   }
   // river: the same winding course as the terrain (VALLEY.river)
   x.lineCap = "round";
-  for (const [w2, col] of [[15, "#e3cf9a"], [11, "#4fb6d9"], [5, "#a8e4f7"]]) {
+  for (const [w2, col] of [[13, "#e3cf9a"], [9, "#4fb6d9"], [4, "#a8e4f7"]]) {
     x.strokeStyle = col; x.lineWidth = w2; x.beginPath();
     VALLEY.river.forEach(([u, v], i) => {
-      const rx = mx - 100 + u * 200, ry = my - 84 + v * 168;
+      const rx = L + u * W, ry = T + v * H;
       i ? x.lineTo(rx, ry) : x.moveTo(rx, ry);
     });
     x.stroke();
   }
-  // landmarks at their fixed valley spots
   for (const lm of VALLEY.landmarks) {
-    const lx = mx - 100 + lm.u * 200, ly = my - 84 + lm.v * 168;
+    const lx = L + lm.u * W, ly = T + lm.v * H;
     x.fillStyle = "#ffd76e"; x.strokeStyle = "#7c4a00"; x.lineWidth = 1.5;
-    x.beginPath(); x.arc(lx, ly, 3.4, 0, 7); x.fill(); x.stroke();
+    x.beginPath(); x.arc(lx, ly, 3, 0, 7); x.fill(); x.stroke();
   }
   // locust front advancing from the west
   const front = 1 - st.locustEta / 240;
-  const locX = mx - R + front * 110;
+  const locX = L + 12 + front * 84;
   x.fillStyle = "rgba(58,44,24,.55)";
-  x.beginPath(); x.ellipse(locX, my - 14, 44, 74, 0, 0, 7); x.fill();
+  x.beginPath(); x.ellipse(locX, my - 8, 36, 60, 0, 0, 7); x.fill();
   x.fillStyle = "#241a08";
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 18; i++) {
     x.beginPath();
-    x.ellipse(locX - 24 + ((i * 37 + st.t * 20) % 58), my - 58 + ((i * 29) % 116), 3, 2, 0, 0, 7);
+    x.ellipse(locX - 20 + ((i * 37 + st.t * 20) % 48), my - 48 + ((i * 29) % 96), 2.6, 1.8, 0, 0, 7);
     x.fill();
   }
   // runway marker
-  const rwX = mx - 40, rwY = my + 34;
+  const rwX = mx - 34, rwY = my + 26;
   x.save(); x.translate(rwX, rwY); x.rotate(-0.5);
-  x.fillStyle = "#4a4a52"; x.fillRect(-6, -21, 12, 42);
-  x.strokeStyle = "#fff"; x.lineWidth = 2; x.setLineDash([6, 5]);
-  x.beginPath(); x.moveTo(0, -19); x.lineTo(0, 19); x.stroke(); x.setLineDash([]);
+  x.fillStyle = "#4a4a52"; x.fillRect(-5, -17, 10, 34);
+  x.strokeStyle = "#fff"; x.lineWidth = 2; x.setLineDash([5, 4]);
+  x.beginPath(); x.moveTo(0, -15); x.lineTo(0, 15); x.stroke(); x.setLineDash([]);
   x.restore();
-  txt(x, "RWY", rwX + 11, rwY + 4, 12, "#123028");
-  // fixed ring route on the minimap: line + numbered rings
+  txt(x, "RWY", rwX + 9, rwY + 4, 11, "#123028");
+  // fixed ring route: line + numbered rings
   const routePt = (gi) => {
     const [lane] = st.sortie.route[gi - 1];
-    return [mx + lane * 62, my + 58 - (gi / st.sortie.gates) * 104];
+    return [mx + lane * 52, my + 46 - (gi / st.sortie.gates) * 84];
   };
   x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 2.5; x.setLineDash([5, 4]);
   x.beginPath();
@@ -236,77 +223,78 @@ export function drawMinimap(x, st, world) {
     const [gx, gy] = routePt(gi);
     const cur = gi === st.gate, done = gi < st.gate;
     x.strokeStyle = cur ? "#ffb020" : done ? "#268034" : "rgba(255,255,255,.9)";
-    x.lineWidth = cur ? 4.5 : 2.5;
-    x.beginPath(); x.arc(gx, gy, cur ? 9 : 5.5, 0, 7); x.stroke();
-    if (cur) txt(x, String(gi), gx, gy + 4.5, 12, "#7c4a00", "center");
+    x.lineWidth = cur ? 4 : 2.5;
+    x.beginPath(); x.arc(gx, gy, cur ? 8 : 5, 0, 7); x.stroke();
+    if (cur) txt(x, String(gi), gx, gy + 4, 11, "#7c4a00", "center");
   }
   // spray trail behind the plane
   x.strokeStyle = "rgba(255,255,255,.85)"; x.lineWidth = 3;
   x.beginPath();
   st.trail.forEach((pt, i) => {
     const tx = mx + (pt[0] - st.worldX) * 1.2;
-    const ty = my + 40 + (pt[1] - st.worldY) * 1.2;
+    const ty = my + 32 + (pt[1] - st.worldY) * 1.2;
     i ? x.lineTo(tx, ty) : x.moveTo(tx, ty);
   });
   x.stroke();
+  // header + locust footer strips, inside the frame
+  rr(x, L, T, W, 24, 12, "rgba(10,32,44,.88)", null);
+  txt(x, "VALLEY 7", L + 12, T + 17, 12, "#ffcd6e");
+  txt(x, "N ↑", L + W - 42, T + 17, 13, "#ffffff");
+  const eta = Math.max(0, st.locustEta);
+  rr(x, L, T + H - 26, W, 26, 12, "rgba(92,24,14,.92)", null);
+  txtFit(x, `LOCUST ${Math.floor(eta / 60)}:${String(Math.floor(eta % 60)).padStart(2, "0")} · M MAP`,
+    mx, T + H - 8, 15, "#ffc88c", "center", W - 20, 10);
   x.restore();
-  x.strokeStyle = "#d8b25e"; x.lineWidth = 6;
-  x.beginPath(); x.roundRect(mx - 100, my - 84, 200, 168, 18); x.stroke();
-  rr(x, mx - 100, my - 84, 200, 30, 15, "rgba(10,32,44,.88)", null);
-  txt(x, "VALLEY 7", mx - 84, my - 63, 14, "#ffcd6e");
-  txt(x, "N ↑", mx + 66, my - 63, 15, "#ffffff");
-  // plane arrow: moves with the plane, banks with the plane
-  const pax = mx + st.lane * 34, pay = my + 16 + (st.alt - 300) * -0.03;
+  x.strokeStyle = "#d8b25e"; x.lineWidth = 5;
+  x.beginPath(); x.roundRect(L, T, W, H, 16); x.stroke();
+  // plane arrow: moves and banks with the plane
+  const pax = mx + st.lane * 28, pay = my + 10 + (st.alt - 300) * -0.03;
   x.save(); x.translate(pax, pay); x.rotate(st.bank * 0.7);
   x.fillStyle = "#ffffff"; x.strokeStyle = "#c0392b"; x.lineWidth = 2.5;
   x.beginPath();
-  x.moveTo(0, -16); x.lineTo(-11, 11); x.lineTo(0, 5); x.lineTo(11, 11);
+  x.moveTo(0, -14); x.lineTo(-10, 10); x.lineTo(0, 4); x.lineTo(10, 10);
   x.closePath(); x.fill(); x.stroke();
   x.restore();
-  const eta = Math.max(0, st.locustEta);
-  rr(x, mx - 82, my + 66, 164, 44, 13, "#5c180e", "#ff9a6e");
-  txtFit(x, `LOCUST ${Math.floor(eta / 60)}:${String(Math.floor(eta % 60)).padStart(2, "0")}`,
-    mx, my + 95, 21, "#ffc88c", "center", 148, 12);
-  rr(x, mx - 52, my + 116, 104, 28, 14, "rgba(10,32,44,.9)", "#d8b25e");
-  txt(x, "M = MAP", mx, my + 135, 14, "#ffcd6e", "center");
 }
 
 export function drawQuestPanel(x, st) {
-  rr(x, 18, 196, 300, 44, 12, "rgba(36,26,8,.9)", "#ffcd6e");
-  txtFit(x, "LOCUST FRONT →", 36, 225, 20, "#ffcd6e", "left", 264, 12);
-  const g = x.createLinearGradient(18, 252, 18, 452);
+  // Compact clipboard top-left: sortie, checklist, score in one panel.
+  // (The locust ETA lives on the minimap now, not a second bar here.)
+  const g = x.createLinearGradient(18, 18, 18, 196);
   g.addColorStop(0, "#fff6dc"); g.addColorStop(1, "#ecd9ae");
-  rr(x, 18, 252, 300, 212, 14, g, "#96703c");
-  rr(x, 128, 238, 80, 28, 10, "#d8b25e", "#785828");
-  txt(x, `SORTIE ${st.sortieIndex + 1} / 10`, 38, 286, 16, "#965a1e");
-  txtFit(x, st.sortie.name.toUpperCase(), 38, 318, 27, "#342412", "left", 262, 14);
+  rr(x, 18, 18, 258, 178, 14, g, "#96703c");
+  rr(x, 107, 8, 80, 22, 9, "#d8b25e", "#785828");
+  txt(x, `SORTIE ${st.sortieIndex + 1}/10`, 36, 48, 13, "#965a1e");
+  txtFit(x, "SCORE " + st.score, 258, 48, 14, "#965a1e", "right", 110, 10);
+  txtFit(x, st.sortie.name.toUpperCase(), 36, 76, 24, "#342412", "left", 222, 13);
   x.strokeStyle = "#c9973f"; x.lineWidth = 3;
-  x.beginPath(); x.moveTo(38, 330); x.lineTo(298, 330); x.stroke();
+  x.beginPath(); x.moveTo(36, 86); x.lineTo(258, 86); x.stroke();
   st.checklist.forEach((item, i) => {
-    const y = 360 + i * 31;
-    txt(x, item.done ? "✓" : "○", 38, y, 21, item.done ? "#268034" : "#6e5028");
-    txtFit(x, item.label, 70, y, 19, item.done ? "#268034" : "#342412", "left", 230, 11);
+    const y = 112 + i * 26;
+    txt(x, item.done ? "✓" : "○", 36, y, 18, item.done ? "#268034" : "#6e5028");
+    txtFit(x, item.label, 64, y, 16.5, item.done ? "#268034" : "#342412", "left", 196, 10);
   });
 }
 
 export function drawDecisionCard(x, st) {
   if (!st.decision) return;
-  woodPanel(x, 962, 252, 300, 200);
-  txt(x, "⚠ DECISION", 984, 284, 16, "#ffb48c");
-  txtFit(x, st.decision.title, 984, 314, 25, "#ffffff", "left", 256, 13);
+  woodPanel(x, 998, 178, 264, 168);
+  txt(x, "⚠ DECISION", 1018, 206, 14, "#ffb48c");
+  txtFit(x, st.decision.title, 1018, 232, 23, "#ffffff", "left", 226, 12);
   st.decision.options.forEach((o, i) => {
-    const y = 328 + i * 60;
-    rr(x, 984, y, 256, 52, 12, "#f7e7c4", "#d8b25e");
+    const y = 244 + i * 52;
+    rr(x, 1018, y, 226, 46, 12, "#f7e7c4", "#d8b25e");
     x.fillStyle = o.color;
-    x.beginPath(); x.arc(1014, y + 26, 19, 0, 7); x.fill();
-    txt(x, String(i + 1), 1014, y + 34, 22, "#ffffff", "center");
-    txtFit(x, o.label, 1044, y + 24, 21, "#342412", "left", 184, 12);
-    txtFit(x, o.detail, 1044, y + 45, 15, "#6e5028", "left", 184, 9);
+    x.beginPath(); x.arc(1044, y + 23, 16, 0, 7); x.fill();
+    txt(x, String(i + 1), 1044, y + 30, 19, "#ffffff", "center");
+    txtFit(x, o.label, 1070, y + 21, 19, "#342412", "left", 162, 11);
+    txtFit(x, o.detail, 1070, y + 39, 13.5, "#6e5028", "left", 162, 9);
   });
 }
 
 export function drawRadio(x, st) {
-  rr(x, 18, 540, 300, 108, 18, "rgba(14,32,48,.94)", "#d8b25e");
+  rr(x, 18, 210, 258, 96, 16, "rgba(14,32,48,.94)", "#d8b25e");
+  x.save(); x.translate(56, 254); x.scale(0.74, 0.74); x.translate(-72, -594);
   x.fillStyle = "#ffd6aa";
   x.beginPath(); x.arc(72, 594, 38, 0, 7); x.fill();
   x.strokeStyle = "#d8b25e"; x.lineWidth = 5; x.stroke();
@@ -344,8 +332,9 @@ export function drawRadio(x, st) {
   x.strokeStyle = "#26313a"; x.lineWidth = 6;
   x.beginPath(); x.arc(72, 590, 42, Math.PI * 1.05, Math.PI * 1.95); x.stroke();
   x.fillStyle = "#26313a"; x.fillRect(26, 584, 12, 22);
-  txtFit(x, "MABEL · SILO TOWER", 124, 568, 15, "#ffcd6e", "left", 180, 10);
-  wrapText(x, "“" + st.radio + "”", 124, 594, 178, 19, "#ffffff");
+  x.restore();
+  txtFit(x, "MABEL · SILO TOWER", 98, 236, 12.5, "#ffcd6e", "left", 164, 9);
+  wrapText(x, "“" + st.radio + "”", 98, 256, 164, 15, "#ffffff");
 }
 
 function wrapText(x, s, a, b, maxW, size, col) {
@@ -367,7 +356,7 @@ export function drawBanner(x, st) {
   // very long banners shrink the font instead. Always inside the frame.
   const size = fitSize(x, st.banner, 29, 1060, 16);
   const half = Math.min(600, Math.max(200, textW(x, st.banner, size) / 2 + 64));
-  const cx = 640, top = 650, bot = 698, mid = (top + bot) / 2, notch = 24;
+  const cx = 640, top = 644, bot = 690, mid = (top + bot) / 2, notch = 24;
   const g = x.createLinearGradient(0, top - 2, 0, bot + 2);
   g.addColorStop(0, st.bannerBad ? "#b03a2a" : "#2c8a4a");
   g.addColorStop(1, st.bannerBad ? "#6e1c10" : "#145a2a");
@@ -378,57 +367,63 @@ export function drawBanner(x, st) {
   x.lineTo(cx - half, bot); x.lineTo(cx - half + notch, mid);
   x.closePath(); x.fill();
   x.strokeStyle = "rgba(255,255,255,.75)"; x.lineWidth = 3; x.stroke();
-  txt(x, st.banner, cx, 686, size, "#ffffff", "center");
+  txt(x, st.banner, cx, 679, size, "#ffffff", "center");
 }
 
 export function drawDashboard(x, st) {
-  const g = x.createLinearGradient(0, 712, 0, VIEW.h);
+  // Slim strip: SPEED + ALTITUDE stay hero-sized; ENGINE/VERT SPD share
+  // one quiet card, throttle+spray merge, fuel/tank/hull bars compact.
+  const g = x.createLinearGradient(0, 736, 0, VIEW.h);
   g.addColorStop(0, "#5c3a1e"); g.addColorStop(1, "#2c1a0c");
-  x.fillStyle = g; x.fillRect(0, 712, VIEW.w, VIEW.h - 712);
-  x.fillStyle = "#d8b25e"; x.fillRect(0, 712, VIEW.w, 5);
-  gaugeCard(x, 112, "SPEED", Math.round(st.speed), "KT", (st.speed - 40) / 110,
+  x.fillStyle = g; x.fillRect(0, 736, VIEW.w, VIEW.h - 736);
+  x.fillStyle = "#d8b25e"; x.fillRect(0, 736, VIEW.w, 4);
+  gaugeCard(x, 16, "SPEED", Math.round(st.speed), "KT", (st.speed - 40) / 110,
     st.stalled ? "#ff5a3c" : "#ffffff");
-  gaugeCard(x, 308, "ALTITUDE", Math.round(st.alt), "FT", st.alt / 900, "#ffffff");
-  gaugeCard(x, 504, "ENGINE", st.deadstick ? "0" : "2,400", "RPM",
-    st.deadstick ? 0 : 0.72, st.deadstick ? "#ff5a3c" : "#ffffff");
-  gaugeCard(x, 700, "VERT SPD", (st.vs > 0 ? "+" : "") + Math.round(st.vs), "FPM",
-    0.5 + st.vs / 1600, "#ffffff");
-  // throttle + spray status
-  rr(x, 806, 724, 132, 66, 14, "rgba(8,24,38,.92)", "#d8b25e");
-  txt(x, "THROTTLE", 820, 744, 14, "#ffcd6e");
-  rr(x, 820, 751, 104, 12, 6, "rgba(255,255,255,.18)", "#d8b25e");
-  rr(x, 820, 751, 104 * st.throttle, 12, 6, "#8dff9a");
-  txtFit(x, st.spraying ? st.sortie.verb + " ON" : st.sortie.verb + " OFF", 820, 784, 15,
-    st.spraying ? "#8dff9a" : "#c8b490", "left", 108, 9);
+  gaugeCard(x, 224, "ALTITUDE", Math.round(st.alt), "FT", st.alt / 900, "#ffffff");
+  // engine + vertical speed, one card, two quiet rows
+  rr(x, 432, 744, 196, 48, 12, "rgba(8,24,38,.92)", "#d8b25e");
+  txt(x, "ENGINE", 446, 764, 12, "#ffcd6e");
+  txtFit(x, st.deadstick ? "0 RPM" : "2,400 RPM", 614, 764, 16,
+    st.deadstick ? "#ff5a3c" : "#ffffff", "right", 96, 10);
+  txt(x, "VERT SPD", 446, 786, 12, "#ffcd6e");
+  txtFit(x, (st.vs > 0 ? "+" : "") + Math.round(st.vs) + " FPM", 614, 786, 16,
+    "#ffffff", "right", 96, 10);
+  // throttle bar + spray status
+  rr(x, 640, 744, 150, 48, 12, "rgba(8,24,38,.92)", "#d8b25e");
+  txt(x, "THROTTLE", 652, 762, 12, "#ffcd6e");
+  rr(x, 652, 767, 126, 9, 4, "rgba(255,255,255,.18)", "#d8b25e");
+  rr(x, 652, 767, 126 * st.throttle, 9, 4, "#8dff9a");
+  txtFit(x, st.spraying ? st.sortie.verb + " ON" : st.sortie.verb + " OFF", 652, 790, 13.5,
+    st.spraying ? "#8dff9a" : "#c8b490", "left", 126, 9);
   // fuel / tank / hull
-  rr(x, 952, 724, 310, 66, 14, "rgba(8,24,38,.92)", "#d8b25e");
+  rr(x, 802, 744, 462, 48, 12, "rgba(8,24,38,.92)", "#d8b25e");
   [["FUEL", st.fuel, "#8dff9a"], ["TANK", st.tank, "#ff8a5a"], ["HULL", st.hull, "#ffd76e"]]
     .forEach(([label, v, col], i) => {
-      const y = 733 + i * 20;
-      txt(x, label, 966, y + 12, 14, "#ffcd6e");
-      rr(x, 1024, y + 2, 168, 11, 5, "rgba(255,255,255,.16)", "#d8b25e");
-      rr(x, 1024, y + 2, 168 * Math.max(0, Math.min(100, v)) / 100, 11, 5, col);
-      txt(x, Math.round(v) + "%", 1200, y + 13, 15, "#ffffff");
+      const y = 748 + i * 14;
+      txt(x, label, 816, y + 10, 12, "#ffcd6e");
+      rr(x, 868, y + 2, 318, 9, 4, "rgba(255,255,255,.16)", "#d8b25e");
+      rr(x, 868, y + 2, 318 * Math.max(0, Math.min(100, v)) / 100, 9, 4, col);
+      txt(x, Math.round(v) + "%", 1196, y + 10, 13, "#ffffff");
     });
 }
 
-function gaugeCard(x, cx, label, val, unit, frac, valCol) {
-  rr(x, cx - 92, 724, 184, 66, 14, "rgba(8,24,38,.92)", "#d8b25e");
-  txt(x, label, cx - 78, 744, 14, "#ffcd6e");
-  const vs = fitSize(x, String(val), 33, 92, 16);
-  txt(x, String(val), cx - 78, 780, vs, valCol);
-  txt(x, unit, cx - 78 + textW(x, String(val), vs) + 7, 780, 15, "#ffcd6e");
-  const ax = cx + 54, ay = 757;
-  for (let a = -210; a <= 30; a += 40) {
-    const r = a * Math.PI / 180;
-    x.strokeStyle = "#fff3d6"; x.lineWidth = 3;
+function gaugeCard(x, a, label, val, unit, frac, valCol) {
+  rr(x, a, 744, 196, 48, 12, "rgba(8,24,38,.92)", "#d8b25e");
+  txt(x, label, a + 14, 762, 12, "#ffcd6e");
+  const vs = fitSize(x, String(val), 30, 96, 16);
+  txt(x, String(val), a + 14, 788, vs, valCol);
+  txt(x, unit, a + 14 + textW(x, String(val), vs) + 6, 788, 13, "#ffcd6e");
+  const ax = a + 158, ay = 768;
+  for (let ang = -210; ang <= 30; ang += 40) {
+    const r = ang * Math.PI / 180;
+    x.strokeStyle = "#fff3d6"; x.lineWidth = 2.5;
     x.beginPath();
-    x.moveTo(ax + 23 * Math.cos(r), ay + 23 * Math.sin(r));
-    x.lineTo(ax + 29 * Math.cos(r), ay + 29 * Math.sin(r));
+    x.moveTo(ax + 17 * Math.cos(r), ay + 17 * Math.sin(r));
+    x.lineTo(ax + 22 * Math.cos(r), ay + 22 * Math.sin(r));
     x.stroke();
   }
   const r = (-210 + 240 * Math.max(0, Math.min(1, frac))) * Math.PI / 180;
-  x.strokeStyle = "#ff5a3c"; x.lineWidth = 6; x.lineCap = "round";
-  x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + 26 * Math.cos(r), ay + 26 * Math.sin(r)); x.stroke();
-  x.fillStyle = "#ffcd6e"; x.beginPath(); x.arc(ax, ay, 5.5, 0, 7); x.fill();
+  x.strokeStyle = "#ff5a3c"; x.lineWidth = 5; x.lineCap = "round";
+  x.beginPath(); x.moveTo(ax, ay); x.lineTo(ax + 20 * Math.cos(r), ay + 20 * Math.sin(r)); x.stroke();
+  x.fillStyle = "#ffcd6e"; x.beginPath(); x.arc(ax, ay, 4.5, 0, 7); x.fill();
 }

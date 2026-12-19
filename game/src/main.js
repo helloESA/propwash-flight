@@ -1,14 +1,14 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=12";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=12";
-import { drawBiplane } from "./plane.js?v=12";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=13";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=13";
+import { drawBiplane } from "./plane.js?v=13";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
   drawBanner, drawDashboard, drawControlGuide, rr, txt, txtFit, textW,
-} from "./hud.js?v=12";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=12";
+} from "./hud.js?v=13";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=13";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
@@ -416,14 +416,10 @@ function drawFly() {
   }
   // ghost-swath label pill, clear of the banner
   if (st.camera !== "cockpit") {
-    const ghost = `GHOST SWATH · DRIFT +${st.driftM} M →`;
-    const gw = Math.max(310, textW(x, ghost, 18) + 44);
-    rr(x, 1262 - gw, 656, gw, 40, 20, "rgba(255,246,220,.94)", "#268034");
-    txt(x, ghost, 1262 - gw / 2, 682, 18, "#0a4628", "center");
-    const scoreLab = "SCORE " + st.score;
-    const sw = Math.max(168, textW(x, scoreLab, 20) + 44);
-    rr(x, 640 - sw / 2, 606, sw, 36, 18, "rgba(10,40,50,.9)", "#ffcd6e");
-    txt(x, scoreLab, 640, 630, 20, "#ffcd6e", "center");
+    const ghost = `GHOST SWATH +${st.driftM} M →`;
+    const gw = Math.max(220, textW(x, ghost, 15) + 36);
+    rr(x, 1262 - gw, 698, gw, 30, 15, "rgba(255,246,220,.94)", "#268034");
+    txt(x, ghost, 1262 - gw / 2, 718, 15, "#0a4628", "center");
   }
   drawTopHud(x, st);
   drawMinimap(x, st, world);
