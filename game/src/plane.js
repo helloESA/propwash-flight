@@ -20,18 +20,21 @@ export function drawBiplane(x, cx, cy, s, bank, pitch, plane, sprayOn) {
   x.fillStyle = "rgba(20,40,20,.26)";
   x.beginPath(); x.ellipse(bank * 80, 205, 230, 18, 0, 0, 7); x.fill();
 
-  // ---- prop disc: a flat ellipse at the nose, top centre ----
-  x.save(); x.translate(0, -172);
-  x.fillStyle = "rgba(74,58,40,.18)";
-  x.beginPath(); x.ellipse(0, 0, 104, 26, 0, 0, 7); x.fill();
-  const pa = performance.now() / 24;
-  x.strokeStyle = "rgba(60,44,26,.7)"; x.lineWidth = 10; x.lineCap = "round";
-  for (const off of [0, Math.PI]) {
-    x.beginPath();
-    x.moveTo(Math.cos(pa + off) * 14, Math.sin(pa + off) * 4);
-    x.lineTo(Math.cos(pa + off) * 98, Math.sin(pa + off) * 24);
-    x.stroke();
-  }
+  // ---- prop: disc + blades locked on the nose axis ----
+  // Hub sits exactly on the cowling centreline; the disc is a thin
+  // horizontal ellipse at the nose tip and the blades rotate around
+  // that hub, never drifting off the fuselage in bank/pitch/animation.
+  x.save(); x.translate(0, -176);
+  x.fillStyle = "rgba(74,58,40,.16)";
+  x.beginPath(); x.ellipse(0, 0, 112, 17, 0, 0, 7); x.fill();
+  x.strokeStyle = "rgba(70,55,35,.35)"; x.lineWidth = 3;
+  x.beginPath(); x.ellipse(0, 0, 112, 17, 0, 0, 7); x.stroke();
+  const pa = Math.sin(performance.now() / 55) * 0.10;
+  x.rotate(pa);
+  x.strokeStyle = "rgba(52,38,22,.88)"; x.lineWidth = 11; x.lineCap = "round";
+  x.beginPath(); x.moveTo(-104, 0); x.lineTo(104, 0); x.stroke();
+  x.strokeStyle = "rgba(52,38,22,.30)"; x.lineWidth = 7;
+  x.beginPath(); x.moveTo(-92, 7); x.lineTo(92, 7); x.stroke();
   x.restore();
 
   // ---- upper wing: wide, slight sweep down toward the tips ----
@@ -64,8 +67,8 @@ export function drawBiplane(x, cx, cy, s, bank, pitch, plane, sprayOn) {
     x.quadraticCurveTo(sd * 41, 0, sd * 24, -140); x.stroke();
   }
   // spinner at the very top
-  x.fillStyle = "#3c2819"; x.beginPath(); x.arc(0, -172, 13, 0, 7); x.fill();
-  x.fillStyle = "#d8b25e"; x.beginPath(); x.arc(0, -172, 6, 0, 7); x.fill();
+  x.fillStyle = "#3c2819"; x.beginPath(); x.arc(0, -176, 13, 0, 7); x.fill();
+  x.fillStyle = "#d8b25e"; x.beginPath(); x.arc(0, -176, 6, 0, 7); x.fill();
 
   // ---- cockpit oval mid-body + pilot from behind ----
   const cg = x.createLinearGradient(0, -78, 0, 6);
