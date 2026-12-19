@@ -1,14 +1,14 @@
 // PROPWASH: Last Season - crop-duster flight over a patchwork valley.
 // Spray, seed and pollinate through gates, aim upwind of the drift,
 // mind tank, fuel and hull, and land before the locust front does.
-import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=3";
-import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=3";
-import { drawBiplane } from "./plane.js?v=3";
+import { SORTIES, BIPLANES, RADIO_LINES } from "./data.js?v=4";
+import { makeWorld, stepWorld, drawWorld, project, VIEW } from "./world.js?v=4";
+import { drawBiplane } from "./plane.js?v=4";
 import {
   drawTopHud, drawMinimap, drawQuestPanel, drawDecisionCard, drawRadio,
   drawBanner, drawDashboard, drawControlGuide, rr, txt,
-} from "./hud.js?v=3";
-import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=3";
+} from "./hud.js?v=4";
+import { drawSeasonMap, drawCockpit, drawDebrief, drawTitle, drawHangar, drawFeatsScreen, drawSettings, MENU_ITEMS, menuRect } from "./screens.js?v=4";
 
 const cv = document.getElementById("game");
 const x = cv.getContext("2d");
@@ -347,7 +347,7 @@ function drawFly() {
     x.beginPath(); x.arc(pr.x, gy, gr, 0, 7); x.stroke();
     // guide line from nose to gate
     x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 3; x.setLineDash([10, 12]);
-    x.beginPath(); x.moveTo(640 + st.lane * 300 + 150, 470); x.lineTo(pr.x, gy + gr * 0.6);
+    x.beginPath(); x.moveTo(640 + st.lane * 300, 430); x.lineTo(pr.x, gy + gr * 0.6);
     x.stroke(); x.setLineDash([]);
     rr(x, pr.x - 118, gy - gr - 58, 236, 40, 20, "rgba(10,40,50,.9)", "#ffcd6e");
     txt(x, `GATE ${Math.min(st.gate, st.sortie.gates)}/${st.sortie.gates} · ${Math.round(st.gateZ * 480)} M`,

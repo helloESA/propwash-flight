@@ -1,7 +1,7 @@
 // Pseudo-3D valley: patchwork ground plane plus props that spawn at
 // the horizon, grow as they approach, sweep past the camera and are
 // recycled. Nothing in the world stands still while you fly.
-import { shadeColor } from "./plane.js?v=3";
+import { shadeColor } from "./plane.js?v=4";
 
 export const VIEW = { w: 1280, h: 800, horizon: 372 };
 
